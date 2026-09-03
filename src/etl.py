@@ -221,9 +221,15 @@ def load_todos_insumos(raw_dir=RAW):
     """Concatena os ~14 relatórios de insumos SP em um único DataFrame longo
     (Produto, UF, Ano, Unidade, mes, data, preco). Ainda precisa de uma
     escolha de quais produtos compõem o 'índice de custo de insumos' —
-    isso é decisão de modelagem, não de parsing."""
+    isso é decisão de modelagem, não de parsing.
+
+    Dois dos arquivos brutos (Relatorio_Insumos_SP_20260813_1454.csv e
+    _1455.csv) são duplicatas exatas (mesmo conteúdo, downloads repetidos)
+    — sem o drop_duplicates, qualquer produto que caia neles é contado em
+    dobro."""
     arquivos = sorted(raw_dir.glob("Relatorio_Insumos_SP_*.csv"))
-    return pd.concat([load_relatorio_insumos(f) for f in arquivos], ignore_index=True)
+    longo = pd.concat([load_relatorio_insumos(f) for f in arquivos], ignore_index=True)
+    return longo.drop_duplicates(subset=["Produto", "UF", "Ano", "Unidade", "mes", "data", "preco"])
 
 
 # ---------------------------------------------------------------------------
@@ -244,14 +250,25 @@ def load_preco_cana_uf(path=RAW / "HistoricoPrecoPorUF.csv"):
 
 
 # ---------------------------------------------------------------------------
-# Petróleo Brent (investing.com) — afeta diesel/frete e é substituto do etanol
+# Petróleo Brent — afeta diesel/frete e é substituto do etanol via paridade
+# internacional de preços de combustíveis. Fonte: EIA (Europe Brent Spot
+# Price FOB, série RBRTE), diária desde 1987, sem necessidade de API key:
+#   https://www.eia.gov/dnav/pet/hist_xls/RBRTEd.xls
+# (Um export manual do investing.com foi testado antes, mas cobria só 23
+# dias — inutilizável para uma série 2010-2026.)
+# Cuidado ao usar como feature: por afetar câmbio e etanol pelo mesmo
+# mecanismo (paridade internacional), Brent tende a ser colinear com
+# `cambio_usd_brl_venda` e `etanol_hidratado_combustivel_reais` — checar
+# VIF/correlação antes de manter os três juntos no modelo.
 # ---------------------------------------------------------------------------
 
-def load_brent(path=RAW / "Dados Históricos - Petróleo Brent Futuros.csv"):
-    df = pd.read_csv(path, encoding="utf-8-sig")
-    df["data"] = pd.to_datetime(df["Data"], format="%d.%m.%Y")
-    df["brent_fechamento_usd"] = _pt_to_float(df["Último"])
-    return df[["data", "brent_fechamento_usd"]].sort_values("data").reset_index(drop=True)
+def load_brent(path=RAW / "RBRTEd.xls"):
+    df = pd.read_excel(path, sheet_name="Data 1", header=2)
+    df = df.rename(columns={
+        "Date": "data",
+        "Europe Brent Spot Price FOB (Dollars per Barrel)": "brent_fechamento_usd",
+    })
+    return df[["data", "brent_fechamento_usd"]].dropna().sort_values("data").reset_index(drop=True)
 
 
 # ---------------------------------------------------------------------------
