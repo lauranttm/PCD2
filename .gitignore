@@ -13,8 +13,9 @@ data_raw/**
 data_clean/
 # Escopo anterior arquivado: ~28 GB de zips da RFB em old/data (a regra antiga
 # "data/raw/rfb_cnpj_*/" deixou de casar depois da mudança para old/)
-old/data/
-old/**/.venv/
+# Todo o escopo antigo fica fora do git: além dos dados, old/src/cnj_datajud.py tem uma
+# chave de API embutida no código (verificado em 30/09/2026: nunca entrou no histórico)
+old/
 # Estado volátil de UI do Obsidian
 insights/.obsidian/workspace.json
 
