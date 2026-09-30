@@ -1,0 +1,54 @@
+---
+tags: [indice, curtailment]
+atualizado: 2026-09-22
+---
+# PCD2: Curtailment de renováveis no Brasil (ONS)
+
+**Objetivo:** estruturar a base analítica do curtailment (constrained-off) eólico e fotovoltaico no SIN, de out/2021 a set/2026, com dados abertos do ONS.
+
+> 📄 **Resumo geral:** [[Relatório consolidado - Fases 1 a 4]]
+
+## Fases
+| Fase | Status | Nota |
+|---|---|---|
+| 1. Reconhecimento e auditoria | ✅ validada em 22/09 | [[Fase 1 - Auditoria inicial]] |
+| 2. Aquisição (ETL) | ✅ validada em 22/09 | [[Fase 2 - Aquisição ETL]] |
+| 3. Tratamento e estruturação | ✅ validada em 22/09 | [[Fase 3 - Tratamento]] |
+| 4. EDA e sanidade | ✅ validada em 23/09 | [[Fase 4 - EDA e Sanidade]] |
+| 4b. Sabatina pré-modelagem | ✅ validada em 24/09 | [[Sabatina e Revisão (pré-modelagem)]] |
+| 4c. Sabatina de arquitetura | ✅ validada em 25/09 | [[Sabatina Arquitetura de Modelagem]] |
+| 4d. Sabatina causal | ✅ validada em 25/09 | [[Sabatina Causal]] |
+| 4e. Sabatina do Advogado do Diabo | ✅ concluída, aguardando validação | [[Sabatina do Advogado do Diabo]] |
+| 4f. Baseline operacional limpa (EAR D−2) | ✅ concluída em 28/09 | [[Baseline operacional limpa]] |
+| 4g. H1 carga residual SIN | ✅ **aceita** (EOL e UFV) em 30/09 | [[H1 - Carga residual SIN]] |
+| 5. Documentação | 🔄 contínua | [[Quebras metodológicas ONS]] · [[Dicionário de Dados]] |
+
+## Decisões validadas
+- **D1 (22/09):** eólica e FV são analisadas **separadamente**. A FV começa em **abr/2024**, porque antes disso a base não existe na fonte. Não há reconstrução retroativa. → [[Fase 1 - Auditoria inicial#Q1]]
+- **D2 (22/09):** benchmark de sanidade = Volt Robotics, **73,4 milhões de MWh, out/2021–ago/2026, eólica + solar, todas as razões** (O Povo, 17/09/2026). → [[Benchmark Volt Robotics]]
+- **D3 (22/09):** as bases `*_detail` (por usina) também são baixadas, para testar dupla contagem.
+- **D4 (22/09):** o vault deste projeto é `PCD2/insights/`. O material de `old/` fica fora do escopo.
+
+## Estrutura de pastas
+- `data_raw/`: dados brutos, sem nenhuma alteração. `_manifest.csv` registra a proveniência de cada arquivo.
+- `data_clean/`: dados processados em Parquet (Fase 3).
+- `src/etl_ons.py`: aquisição.
+- `src/tratamento.py`: tratamento (`data_raw` → `data_clean`).
+- `src/validacao_detail.py`: validação conjunto × usina e referência ausente.
+- `src/eda.py`: EDA (tabelas em `data_clean/eda/`, figuras em `insights/figuras/`).
+- `src/comum.py`: utilidades compartilhadas (caminhos, log, harmonização, cache).
+- `src/etl_complementar.py`: feriados, IBGE, carga/MMGD (API ONS) e GD (ANEEL).
+- `src/alvo_features.py`: alvo definitivo, features, auditoria de vazamento e ciclo VIF → `data_clean/modelagem/`.
+- `src/divergencia_volt.py`: isolamento das divergências com a Volt, incluindo a safra antiga da Wayback.
+- `src/diagnostico_loss.py`: comparação de funções de perda (superado; mantido por rastreabilidade).
+- `src/tratamento_macro.py`: hidrologia, ENSO, preços, atividade, regulação e mediadores no conjunto de informação D−1 → `macro_diario.parquet`.
+- `src/etl_estrutural.py`: PDE 2034 (EPE) e PAR/PEL (ONS), com a data de publicação de cada versão.
+- `src/modelagem_probabilistica.py`: quantis LightGBM, CQR, ACI, conformal por horizonte, cenários (oráculo/planejamento/PDE) e critérios pré-registrados.
+- `src/modelagem_causal.py`: M3c com o bloco causal, placebos, variante ex-ante estrita e métricas OOD.
+- `src/modelagem_walkforward.py`: arquiteturas (persistência, LightGBM, Ridge, dois estágios, GLM), walk-forward com gap e OOD estrutural.
+- **D5 (23/09):** o alvo de modelagem é `y_taxa_ene` diário, com peso `w_exposicao`. O viés Q-11 é tratado por peso, exclusão (> 50%) e banda superior, **sem imputação no alvo**. → [[Sabatina e Revisão (pré-modelagem)#8. Vetor alvo definitivo]]
+- **D6 (24/09):** pipelines de features **separados por fonte**. `idx_sobreoferta` descartado. Arquitetura **M3c** (Ridge estrutural + LightGBM nos resíduos). Aptidão: **operacional sim; cenário estrutural inédito, não** (sem cenários exógenos). → [[Sabatina Arquitetura de Modelagem#6. Parecer]]
+- **D7 (25/09):** o bloco macro-climático, econômico e regulatório **não entra** no modelo de produção: piora o OOD em 9–15% e não supera placebos. **Métrica operacional oficial = variante ex-ante estrita (D)**. → [[Sabatina Causal#6. Inferência: a causalidade destravou a extrapolação?]]
+- **D8 (25/09):** o projeto passa a produzir previsões **probabilísticas**. Operacional (ACI): cobertura de 89–90% ✅. Longo prazo com cenário PDE/PAR: **reprovado** nos critérios pré-registrados (C1, C3, C5); a incerteza de cenário domina (solar −21% em 14 meses). O estágio estrutural da M3c era artefato de grade de α truncada (V1). → [[Sabatina do Advogado do Diabo#5. Veredito (critérios pré-registrados)]]
+- **D9 (28/09):** EAR em **D−2** também no walk-forward probabilístico. Impacto nulo (DM p ≥ 0,40), C4 continua ✅ (EOL 89,3%, UFV 88,9%). É a **baseline oficial** do próximo ciclo. → [[Baseline operacional limpa]]
+- **D10 (30/09):** **H1 aceita** nas duas séries, com critérios pré-registrados. `carga_residual_sin_min_frac` (previsão ONS, sem `val_programado`) entra no estágio 2 do modelo operacional. MAE: EOL −17%, UFV −9% (p < 0,001). Winkler −8%. Cobertura mantida. Robusta às republicações. → [[H1 - Carga residual SIN]]
