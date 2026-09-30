@@ -1,3 +1,27 @@
+# ============================================================================
+# PCD2 — curtailment ONS (layout atual, desde 2026-09-22)
+# Causa do problema anterior: este arquivo foi herdado do escopo antigo, cujo
+# layout era data/raw e data/processed; as pastas novas nunca foram adicionadas.
+# ============================================================================
+# Dados brutos (~0,95 GB) e processados (~0,2 GB): reprodutíveis via
+#   .venv/bin/python src/etl_ons.py && .venv/bin/python src/tratamento.py
+# A proveniência (sha256 + Last-Modified) fica em data_raw/_manifest.csv, que É versionado.
+data_raw/**
+!data_raw/
+!data_raw/_manifest.csv
+!data_raw/_dicionarios_wayback.csv
+data_clean/
+# Escopo anterior arquivado: ~28 GB de zips da RFB em old/data (a regra antiga
+# "data/raw/rfb_cnpj_*/" deixou de casar depois da mudança para old/)
+old/data/
+old/**/.venv/
+# Estado volátil de UI do Obsidian
+insights/.obsidian/workspace.json
+
+# Base bruta RFB CNPJ (dados abertos nacionais, ~28GB por mes -- baixar de novo
+# via data/raw/rfb_cnpj_2026-09/ quando precisar, nunca versionar)
+data/raw/rfb_cnpj_*/
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
