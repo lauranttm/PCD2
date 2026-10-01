@@ -98,10 +98,10 @@ def ajustar_quantis(tr: pd.DataFrame, s1: list[str], s2: list[str], alpha_fixo: 
     return prever, a
 
 
-def cqr(tr: pd.DataFrame, s1, s2):
+def cqr(tr: pd.DataFrame, s1, s2, ajuste=None):
     """Split-CQR: ajusta em treino-próprio, calibra nos últimos N_CAL dias; devolve prever e escores."""
     prop, cal = tr.iloc[:-N_CAL], tr.iloc[-N_CAL:]
-    prever, a = ajustar_quantis(prop, s1, s2)
+    prever, a = (ajuste or ajustar_quantis)(prop, s1, s2)
     Qc = prever(cal)
     esc = {}
     for lo, hi in ((0.05, 0.95), (0.10, 0.90)):
@@ -259,7 +259,7 @@ def ood(d, fonte, sub, corte) -> tuple[list[dict], list[pd.DataFrame]]:
     return res, mensais
 
 
-def walk_forward_aci(d, fonte, sub, gamma: float = 0.005, extra: tuple[str, ...] = (), tag: str = "") -> dict:
+def walk_forward_aci(d, fonte, sub, gamma: float = 0.005, extra: tuple[str, ...] = (), tag: str = "", ajuste=None) -> dict:
     """Ex-ante estrito (clima e EAR de D−2, carga programada no lugar da anomalia observada) + CQR + ACI."""
     d = d.copy()
     s1, s2, curto = cols(fonte)
@@ -287,12 +287,13 @@ def walk_forward_aci(d, fonte, sub, gamma: float = 0.005, extra: tuple[str, ...]
         for r in conhecidos:
             alpha_t = alpha_t + gamma * (alvo_alpha - (0 if r["dentro"] else 1))
             r["usado"] = True
-        prever, esc, _ = cqr(tr, s1, s2)
+        prever, esc, _ = cqr(tr, s1, s2, ajuste)
         Q = prever(te)
         L, U = intervalo(Q, esc, 0.05, 0.95, alpha=float(np.clip(alpha_t, 0.001, 0.999)))
         for i in range(len(te)):
             yv = te.y_taxa_ene.iloc[i]
             registros.append({"data": te.data.iloc[i], "y": yv, "lo": L[i], "hi": U[i], "q50": Q[i, TAUS.index(0.5)], "q05": Q[i, 0],
+                              "p_corte": float(prever.p[i]) if hasattr(prever, "p") else np.nan,
                               "dentro": bool(L[i] <= yv <= U[i]), "alpha_t": alpha_t, "usado": False,
                               "w": te.potencial_mwh.iloc[i]})
     r = pd.DataFrame(registros)

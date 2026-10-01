@@ -22,6 +22,7 @@ atualizado: 2026-09-22
 | 4f. Baseline operacional limpa (EAR D−2) | ✅ concluída em 28/09 | [[Baseline operacional limpa]] |
 | 4g. H1 carga residual SIN | ✅ **aceita** (EOL e UFV) em 30/09 | [[H1 - Carga residual SIN]] |
 | 4h. H2 clima previsto (ECMWF) | ❌ **rejeitada** (EOL e UFV) em 30/09 | [[H2 - Clima previsto]] |
+| 4i. H3 hurdle | ❌ **rejeitada** (EOL e UFV) em 30/09 | [[H3 - Hurdle]] |
 | 5. Documentação | 🔄 contínua | [[Quebras metodológicas ONS]] · [[Dicionário de Dados]] |
 
 ## Decisões validadas
@@ -54,3 +55,4 @@ atualizado: 2026-09-22
 - **D9 (28/09):** EAR em **D−2** também no walk-forward probabilístico. Impacto nulo (DM p ≥ 0,40), C4 continua ✅ (EOL 89,3%, UFV 88,9%). É a **baseline oficial** do próximo ciclo. → [[Baseline operacional limpa]]
 - **D10 (30/09):** **H1 aceita** nas duas séries, com critérios pré-registrados. `carga_residual_sin_min_frac` (previsão ONS, sem `val_programado`) entra no estágio 2 do modelo operacional. MAE: EOL −17%, UFV −9% (p < 0,001). Winkler −8%. Cobertura mantida. Robusta às republicações. → [[H1 - Carga residual SIN]]
 - **D11 (30/09):** **H2 rejeitada** nas duas séries (K1 e K2 reprovados; DM p ≥ 0,14). A previsão ECMWF prevê o clima muito melhor que a persistência (vento 0,96 contra 0,69), mas não melhora a previsão do ENE depois da carga residual do SIN. A baseline oficial continua H0 + H1. → [[H2 - Clima previsto]]
+- **D12 (30/09):** **H3 (hurdle) rejeitada** nas duas séries (MAE +4,5% e +9,3%, n.s.). Resolve o falso positivo (100% → 34% na EOL), mas cria 20–24% de falsos zeros. O classificador subestima o corte em 2025 (−11 a −33 p.p.) por causa da mudança na proporção de zeros, e o viés some em 2026. Isso motiva a hipótese de ponderação temporal. → [[H3 - Hurdle]]
