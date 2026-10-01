@@ -7,6 +7,7 @@ atualizado: 2026-09-22
 **Objetivo:** estruturar a base analítica do curtailment (constrained-off) eólico e fotovoltaico no SIN, de out/2021 a set/2026, com dados abertos do ONS.
 
 > 📄 **Resumo geral:** [[Relatório consolidado - Fases 1 a 4]]
+> 📄 **Modelo v2.0 (ciclo H1–H4):** [[Relatório consolidado - Modelo v2]]
 
 ## Fases
 | Fase | Status | Nota |
@@ -18,12 +19,13 @@ atualizado: 2026-09-22
 | 4b. Sabatina pré-modelagem | ✅ validada em 24/09 | [[Sabatina e Revisão (pré-modelagem)]] |
 | 4c. Sabatina de arquitetura | ✅ validada em 25/09 | [[Sabatina Arquitetura de Modelagem]] |
 | 4d. Sabatina causal | ✅ validada em 25/09 | [[Sabatina Causal]] |
-| 4e. Sabatina do Advogado do Diabo | ✅ concluída, aguardando validação | [[Sabatina do Advogado do Diabo]] |
+| 4e. Sabatina do Advogado do Diabo | ✅ concluída | [[Sabatina do Advogado do Diabo]] |
 | 4f. Baseline operacional limpa (EAR D−2) | ✅ concluída em 28/09 | [[Baseline operacional limpa]] |
 | 4g. H1 carga residual SIN | ✅ **aceita** (EOL e UFV) em 30/09 | [[H1 - Carga residual SIN]] |
 | 4h. H2 clima previsto (ECMWF) | ❌ **rejeitada** (EOL e UFV) em 30/09 | [[H2 - Clima previsto]] |
 | 4i. H3 hurdle | ❌ **rejeitada** (EOL e UFV) em 30/09 | [[H3 - Hurdle]] |
 | 4j. H4 decaimento temporal | ❌ **rejeitada** (EOL e UFV) em 01/10 | [[H4 - Decaimento temporal]] |
+| 4k. Fechamento do ciclo (modelo v2.0) | ✅ concluído em 01/10 | [[Relatório consolidado - Modelo v2]] |
 | 5. Documentação | 🔄 contínua | [[Quebras metodológicas ONS]] · [[Dicionário de Dados]] |
 
 ## Decisões validadas
@@ -58,3 +60,4 @@ atualizado: 2026-09-22
 - **D11 (30/09):** **H2 rejeitada** nas duas séries (K1 e K2 reprovados; DM p ≥ 0,14). A previsão ECMWF prevê o clima muito melhor que a persistência (vento 0,96 contra 0,69), mas não melhora a previsão do ENE depois da carga residual do SIN. A baseline oficial continua H0 + H1. → [[H2 - Clima previsto]]
 - **D12 (30/09):** **H3 (hurdle) rejeitada** nas duas séries (MAE +4,5% e +9,3%, n.s.). Resolve o falso positivo (100% → 34% na EOL), mas cria 20–24% de falsos zeros. O classificador subestima o corte em 2025 (−11 a −33 p.p.) por causa da mudança na proporção de zeros, e o viés some em 2026. Isso motiva a hipótese de ponderação temporal. → [[H3 - Hurdle]]
 - **D13 (01/10):** **H4 (decaimento, meia-vida de 180 d) rejeitada.** EOL: Winkler +8,4% (piora significativa). UFV: Winkler −5,5%, mas MAE igual. O viés da baseline troca de sinal (2025 −, 2026 S1 +): o regime oscila, e pesar o recente persegue o nível. **Fim da fila do ciclo: 1 de 4 hipóteses aceita (H1).** → [[H4 - Decaimento temporal]]
+- **D14 (01/10):** ciclo encerrado de propósito (anti p-hacking). **Modelo v2.0 = H0 + H1**, selado. Próximo: esteira de produção. Novas hipóteses só com sinais estruturais do nível do regime. → [[Relatório consolidado - Modelo v2]]
