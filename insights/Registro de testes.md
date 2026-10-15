@@ -150,3 +150,29 @@ Desfecho (b): a restrição prevista por motivo só existe no SINtegre (login). 
 - Mapeamento da H5: concordância de 89,6% (falha a meta de 95%); solares do norte de MG estavam no NE. Mapeamento v2 corrige; razão previsão/potencial na UFV vai a 1,05.
 - Sensibilidade (exploratória): as conclusões da H5 se mantêm na UFV. Na EOL, contra o **B0 v2 escalado**, o v2.0 tem MAE 14% menor, mas **não significativo** (p = 0,13).
 - **Troca registrada antes de qualquer dado prospectivo:** o adversário das hipóteses P1–P4 (seção 9) passa de B1 para **B0 v2 escalado + faixa conformal**, o baseline do ONS mais forte encontrado. Detalhes: [[B3 - Universo e mapeamento da H5]].
+
+## 14. Pré-registro da P2 (F1: H1 completa) e protocolo da janela prospectiva — 15/10/2026
+Escrito **antes** de qualquer avaliação de desempenho da feature (nem na janela de desenvolvimento).
+
+**Feature** (`src/f1_folga_hidro.py`):
+`folga_minhidro_min_frac(D) = min_p [carga_prog − MMGD_est − prev_EOL+UFV − inflex_térmica_SIN] / carga_prog − 0,296`
+- Carga programada, MMGD estimada e previsão eólica + solar: idênticas à H1.
+- Inflexibilidade térmica: soma de `val_inflexibilidade` das térmicas do **PDO público** de D (`programacao_diaria`). Cobertura de 744 dias desde 2024-10-01 (falta 1). Publicação: mediana ~20h20 de D−1 em 2026; 90% até 23h30 (`data_clean/eda/f1_pdo_publicacao.csv`).
+- Reserva: sem o PDO de D na emissão, usa o PDO disponível mais recente, no mesmo patamar.
+- **Mínimo hidráulico = 29,6% da carga** (regra do RT DGL-ONS 0189/2025). É uma constante: para o LightGBM, a informação nova da P2 é **só a inflexibilidade térmica**.
+- No modelo, a folga **substitui** a feature da H1 no estágio 2. O resto do v2.0 fica idêntico.
+
+**Descartes formais (perguntas 54 e 55):**
+- Número mínimo de máquinas hidrelétricas no SE/CO: o PDO público não traz mínimo por usina hidrelétrica (a inflexibilidade hidrelétrica é zero em todas as linhas). Sem dado público.
+- Proxy do CAG (reserva de regulação): nenhum dos 98 conjuntos públicos do ONS traz reserva programada (verificado na B2). Sem dado público.
+
+**Protocolo da janela prospectiva (vale para P1–P4):**
+- **Início:** 2026-10-16, o dia seguinte ao congelamento (commit deste registro). Nenhum dado posterior a 2026-10-15 foi visto por nenhuma hipótese.
+- **Avaliação única** em **2027-04-15** (≥ 180 dias). Antes disso, **só** um controle de cobertura aos 90 dias (2027-01-14), sem decisão.
+- **Dados:** os mesmos arquivos que a esteira teria às 23h30 de D−1. Os arquivos reescritos depois de D (republicações do ONS) são marcados e entram numa análise de sensibilidade, como na H1.
+- **Critérios por série** (EOL NE e UFV NE), Holm sobre P1–P4 (m = 4):
+  - **K (entra no modelo):** contra o v2.0 (M0): K1 MAE menor com p < 0,05 (Holm); K2 Winkler sem piora significativa; K3 cobertura de 90% entre 88% e 92%.
+  - **V (vence o ONS):** contra o adversário **B0 v2 escalado + faixa conformal** (seção 13): MAE menor com p < 0,05 (Holm), **ou** MAE empatado com Winkler significativamente menor e cobertura entre 88% e 92%.
+- **Leitura fixada antes:** se nenhuma P passar em V numa série, o produto D+1 dessa série é o sinal do ONS escalado com a nossa faixa, e o modelo próprio é descontinuado nela.
+- **Integridade da P2 (15/10/2026, sem desempenho):** 732 dias com a feature (2024-10-01 a 2026-10-15); inflexibilidade térmica média de 4.756 MW; o PDO de 2025-03-26 não existe no bucket. **Correlação com a feature da H1 = 0,992.** Expectativa registrada antes da avaliação: a informação nova é pequena, e a P2 provavelmente terá pouco poder.
+- **Congelamento da P2:** commit deste registro. A janela prospectiva da P2 começa em **2026-10-16**.
