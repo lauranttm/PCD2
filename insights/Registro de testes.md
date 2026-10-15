@@ -186,3 +186,28 @@ Escrito **antes** de qualquer avaliação de desempenho da feature (nem na janel
 - Dia sem as 48 meias horas: NaN.
 - Avaliação pelo protocolo da seção 14 (janela 2026-10-16 → 2027-04-15; K contra o v2.0 e V contra o ONS escalado; Holm, m = 4).
 - Expectativa registrada antes: na H5, esta combinação (com o mapeamento antigo) não melhorou o MAE da eólica e melhorou a solar em 12% contra o v2.0, mas não venceu o ONS.
+
+## 16. Congelamento de P3, P4 e do script de avaliação — 15/10/2026, antes de qualquer dado prospectivo
+Especificações confirmadas pela usuária em 15/10/2026:
+- **P3 = modelo agrupado:** um só modelo com EOL NE e UFV NE empilhadas (+ indicador de fonte), mesmas features do v2.0 (união dos blocos de clima; o que não se aplica fica NaN). CQR e ACI **separados por fonte**.
+- **P4 = estágio linear físico:** o estágio 1 (Ridge degenerada) é trocado por MQ ponderado numa única variável física, a feature da H1; sem a feature, vale a média ponderada do treino. LightGBM nos resíduos.
+- **Adversário (ADV):** ONS escalado diariamente (Σy/Σtaxa_ons_v2 até D−2, mín. 30 dias) + faixa conformal dos resíduos dos últimos 120 dias, com ACI diário.
+
+**Pré-registro em código:** `src/prospectiva.py` define M0, P1–P4, ADV e a avaliação K/V com Holm. Ele **se recusa** a rodar o controle antes de 2027-01-14 e a avaliação antes de 2027-04-15. Teste de integridade feito hoje (só formas, sem métricas): P3 e P4 produzem quantis finitos e monótonos.
+
+sha256 no congelamento:
+```
+2cfca2ce7b0bd229895d258ee7fb976b71c96b03f4af2800bd01148d1c3c5445 prospectiva.py
+c0ceee07b699e08368f15a8608d99c40e5dadcaaded08540c0190011393216d4 f1_folga_hidro.py
+5333f5db012b79e99ef5ac4236c96b887257537453c1bcd8683e473fb01d1d6a p1_taxa_ons.py
+6d2d8e837846f95b1385ec2f056295f99f0cd93fe40373014c5b92f9e8a67acb arquivador_ons.py
+```
+
+**Roteiro da avaliação (2027-04-15), nesta ordem:**
+1. Estado novo (`PCD2_RAW`/`PCD2_CLEAN` em `prospectiva_2027-04/`), com cópia de `data_raw/`, ETL completa (`etl_ons`, `etl_complementar`) e `f1_folga_hidro.py --baixar`.
+2. `prospectiva.py --safra`: troca a previsão × programado e o PDO de cada D pela versão arquivada até 23h30 de D−1.
+3. `tratamento` → `tratamento_macro` → `alvo_features` → feature da H1 → `f1_folga_hidro.py` → `p1_taxa_ons.py` (com o mapa de `congelados/`).
+4. `prospectiva.py --avaliar` → `data_clean/eda/prospectiva_veredito.csv`.
+5. Sensibilidade: repetir sem os dias marcados como "sem safra da véspera" em `prospectiva_safra.csv`.
+
+**Família completa congelada:** P1, P2, P3 e P4. A janela prospectiva de todas começa em **2026-10-16**.
