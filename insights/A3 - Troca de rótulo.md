@@ -59,3 +59,6 @@ O SGI explica só a indisponibilidade externa (REL), que é **7% (EOL) e 6% (UFV
 .venv/bin/python src/a3_troca_rotulo.py   # ~1 min; requer o estado holdout_2026-10/
 ```
 Saídas: `data_clean/eda/a3_quebras.csv`, `a3_cusum.csv`, `a3_sgi.csv`, `a3_series_semanais.csv`, `a3_semestres.csv`.
+
+## Atualização (15/10/2026, F2)
+A dúvida "rótulo ou alívio da rede" foi resolvida em [[F2 - Exportação do NE e a troca de motivo]]: **alívio real**. O teto de exportação do NE subiu ~16% de 2025 para 2026 (mesmos meses), e nas horas de ENE a exportação quase nunca está no teto.
