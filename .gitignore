@@ -247,3 +247,5 @@ __marimo__/
 .venv/
 # retrato de dados do hold-out do v2.0 (tarefa A1 do plano pós-auditoria)
 holdout_*/
+# arquivo diário dos insumos do ONS (safras da janela prospectiva)
+arquivo_ons/

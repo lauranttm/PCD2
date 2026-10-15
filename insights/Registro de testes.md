@@ -176,3 +176,13 @@ Escrito **antes** de qualquer avaliação de desempenho da feature (nem na janel
 - **Leitura fixada antes:** se nenhuma P passar em V numa série, o produto D+1 dessa série é o sinal do ONS escalado com a nossa faixa, e o modelo próprio é descontinuado nela.
 - **Integridade da P2 (15/10/2026, sem desempenho):** 732 dias com a feature (2024-10-01 a 2026-10-15); inflexibilidade térmica média de 4.756 MW; o PDO de 2025-03-26 não existe no bucket. **Correlação com a feature da H1 = 0,992.** Expectativa registrada antes da avaliação: a informação nova é pequena, e a P2 provavelmente terá pouco poder.
 - **Congelamento da P2:** commit deste registro. A janela prospectiva da P2 começa em **2026-10-16**.
+
+## 15. Arquivador diário e congelamento da P1 — 15/10/2026, antes de qualquer dado prospectivo
+**Arquivador** (`src/arquivador_ons.py`, cron às 21h00, 23h35 e 08h00 na máquina da usuária): guarda, com data e hora da coleta, a previsão × programado e o PDO de D e de hoje, o balanço DESSEM de D, a restrição eólica e solar do mês, o EAR do ano e a carga (programada de D, verificada de ontem e hoje). Só grava cópia nova quando o sha256 muda; o manifesto (`arquivo_ons/manifesto.csv`) registra toda checagem. **Limitação:** só roda com a máquina ligada; coletas perdidas ficam registradas como lacuna.
+
+**P1 congelada** (`src/p1_taxa_ons.py`): v2.0 idêntico + `taxa_ons_v2` como feature extra do estágio 2.
+- `taxa_ons_v2(D) = Σ max(previsão − programado, 0) / Σ previsão` nas usinas mapeadas no NE, por fonte, com o **mapeamento v2** versionado em `congelados/h5_mapa_usinas_pdp_v2.parquet` (sha256 `9a0f679585533ba7adaf741e40e4a4de41bf9a8c2e5ce5207d507613f1113185`).
+- Usinas novas, sem mapeamento, são ignoradas; a cobertura de energia mapeada é reportada na avaliação.
+- Dia sem as 48 meias horas: NaN.
+- Avaliação pelo protocolo da seção 14 (janela 2026-10-16 → 2027-04-15; K contra o v2.0 e V contra o ONS escalado; Holm, m = 4).
+- Expectativa registrada antes: na H5, esta combinação (com o mapeamento antigo) não melhorou o MAE da eólica e melhorou a solar em 12% contra o v2.0, mas não venceu o ONS.
