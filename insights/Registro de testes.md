@@ -217,3 +217,9 @@ Regra de leitura fixada antes de rodar. Resultado: **alívio real da rede** em 2
 
 ## 18. N2 (exploratória) — 15/10/2026
 O ENE custa R$ 12–24 milhões por ano a uma carteira de 500 MW no NE (71–87% da energia cortada com o PLD no piso). Numa decisão de manutenção oportunista com aviso de um dia, o valor máximo da informação é de ~R$ 0,1 milhão por ano, e o v2.0, o ONS escalado e o calendário ficam praticamente empatados. C10 confirmado para D+1. Detalhes: [[N2 - Valor em reais]].
+
+## 19. H6.1 e H6.2 — 15/10/2026
+- H6.1: a nota da H5 foi corrigida (dizia que o ONS não publica nada além de D+1).
+- H6.2: o RT DGL-ONS 0189/2025 projetou, para 2026, cortes energéticos de 468 MWmed (eólica) e 377 MWmed (solar) no SIN; o realizado de jan–set/2026 foi de 1.824 e 1.265 MWmed (3,9× e 3,4×). **Há espaço para a H6.**
+- **Previsão registrada antes de qualquer dado de 2027:** o realizado de 2027 ficará acima da projeção mensal do PEN 2026 na maioria dos meses.
+- Detalhes: [[H6 - Baselines de longo prazo do ONS]].

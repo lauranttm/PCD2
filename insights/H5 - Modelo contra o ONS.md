@@ -68,7 +68,7 @@ MAE da mediana, ponderado pela energia potencial:
 ## Decisão
 - **EOL:** o v2.0 continua sendo o modelo D+1, com valor demonstrado sobre o ONS. `taxa_ons` **não entra** (K falhou).
 - **UFV:** pelo critério pré-registrado, **o modelo não se justifica em D+1**. O produto honesto para a solar é o **sinal do ONS**; a faixa de incerteza do M1 é a única contribuição possível, e mesmo ela empata com o B1.
-- **Próximo:** a pergunta da usuária sobre horizontes mais longos (**H6**, de D+2 a D+7 ou mensal) passa a ser prioridade, principalmente para a UFV, já que o ONS não publica nada além de D+1.
+- **Próximo:** a pergunta da usuária sobre horizontes mais longos (**H6**, de D+2 a D+7 ou mensal) passa a ser prioridade, principalmente para a UFV. ~~já que o ONS não publica nada além de D+1~~ **Correção (15/10/2026, H6.1):** a afirmação estava errada. O ONS publica projeções de longo prazo (PEN 2026, com curtailment mensal de 2027 a 2030; RT DGL-ONS 0189/2025, com 2026 a 2029) e avisos de acionamento do Plano de Gestão de Excedentes. A H6 tem de vencer esses baselines; ver [[H6 - Baselines de longo prazo do ONS]].
 - **A corrigir na documentação:** os relatórios do v2.0 chamam `val_programado` de "vazamento". Isso estava errado; o correto é "não usado por decisão de desenho". O dado é ex-ante em ~96% dos dias.
 
 ## Reprodução
