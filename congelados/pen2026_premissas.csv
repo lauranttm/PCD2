@@ -1,0 +1,28 @@
+variavel,ano,valor,unidade,fonte,observacao
+carga_sin,2026,83799,MWmed,PEN 2026 apresentação p.12,valor rotulado no gráfico
+carga_sin,2027,87673,MWmed,PEN 2026 apresentação p.12,valor rotulado no gráfico
+carga_sin,2028,91466,MWmed,PEN 2026 apresentação p.12,valor rotulado no gráfico
+carga_sin,2029,95046,MWmed,PEN 2026 apresentação p.12,valor rotulado no gráfico
+carga_sin,2030,98824,MWmed,PEN 2026 apresentação p.12,valor rotulado no gráfico
+carga_ne,2026,14058,MWmed,PEN 2026 apresentação p.12,valor rotulado no gráfico
+carga_ne,2027,14813,MWmed,PEN 2026 apresentação p.12,valor rotulado no gráfico
+carga_ne,2028,15582,MWmed,PEN 2026 apresentação p.12,valor rotulado no gráfico
+carga_ne,2029,16187,MWmed,PEN 2026 apresentação p.12,valor rotulado no gráfico
+carga_ne,2030,17353,MWmed,PEN 2026 apresentação p.12,valor rotulado no gráfico
+cap_eolica_sin,2027,35000,MW,PEN 2026 apresentação p.16,APROXIMADO: lido da curva; soma dos estados = 34.488 MW; curva plana de meados de 2026 a 2030
+cap_solar_central_sin,2027,21000,MW,PEN 2026 apresentação p.17,APROXIMADO: lido da curva; soma dos estados ≈ 20.240 MW; plana a partir de 2027
+cap_mmgd_sin,2026,46000,MW,PEN 2026 apresentação p.18,APROXIMADO: lido da curva em mai/2026
+cap_mmgd_sin,2027,51000,MW,PEN 2026 apresentação p.18,APROXIMADO: lido da curva (meio do ano)
+cap_mmgd_sin,2030,67000,MW,PEN 2026 apresentação p.18,APROXIMADO: lido da curva (fim de 2030)
+corte_total_sin_mensal_2027,1,550,MWmed,PEN 2026 apresentação p.25,energético + confiabilidade; eólica + solar
+corte_total_sin_mensal_2027,2,350,MWmed,PEN 2026 apresentação p.25,
+corte_total_sin_mensal_2027,3,212,MWmed,PEN 2026 apresentação p.25,
+corte_total_sin_mensal_2027,4,329,MWmed,PEN 2026 apresentação p.25,
+corte_total_sin_mensal_2027,5,1133,MWmed,PEN 2026 apresentação p.25,
+corte_total_sin_mensal_2027,6,1383,MWmed,PEN 2026 apresentação p.25,
+corte_total_sin_mensal_2027,7,1657,MWmed,PEN 2026 apresentação p.25,
+corte_total_sin_mensal_2027,8,2651,MWmed,PEN 2026 apresentação p.25,
+corte_total_sin_mensal_2027,9,3233,MWmed,PEN 2026 apresentação p.25,
+corte_total_sin_mensal_2027,10,3466,MWmed,PEN 2026 apresentação p.25,
+corte_total_sin_mensal_2027,11,1485,MWmed,PEN 2026 apresentação p.25,
+corte_total_sin_mensal_2027,12,914,MWmed,PEN 2026 apresentação p.25,
