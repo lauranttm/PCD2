@@ -23,7 +23,7 @@ import pandas as pd
 from statsmodels.stats.outliers_influence import variance_inflation_factor
 from statsmodels.tools.tools import add_constant
 
-from comum import CLEAN, FIM_BENCH, INI_JANELA, setup_logging
+from comum import CLEAN, FIM_BENCH, FIM_JANELA, INI_JANELA, setup_logging
 
 log = setup_logging("alvo_features")
 OUT = CLEAN / "modelagem"
@@ -90,6 +90,12 @@ def montar_base() -> pd.DataFrame:
 
     # grade a partir do aquecimento (a carga é o dado mais antigo que precisamos)
     f = car[["id_subsistema", "data", "carga_global_mwh", "carga_sem_mmgd_mwh", "mmgd_mwh"]].copy()
+    # grade estendida até o fim da janela: na produção, D (e D−1) ainda não têm carga verificada, mas precisam
+    # de linha para receber as features ex-ante. Só acrescenta linhas no fim; as janelas móveis são passadas.
+    grade = pd.MultiIndex.from_product([sorted(f.id_subsistema.unique()),
+                                        pd.date_range(f.data.min(), FIM_JANELA - pd.Timedelta(days=1))],
+                                       names=["id_subsistema", "data"])
+    f = f.set_index(["id_subsistema", "data"]).reindex(f.set_index(["id_subsistema", "data"]).index.union(grade)).reset_index()
     f = f.merge(cal, how="left", on=["id_subsistema", "data"])
     doy = f.data.dt.dayofyear
     for k, nome in ((1, "ano"), (2, "2ano")):

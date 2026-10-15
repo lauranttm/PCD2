@@ -8,6 +8,8 @@ atualizado: 2026-09-22
 
 > 📄 **Resumo geral:** [[Relatório consolidado - Fases 1 a 4]]
 > 📄 **Modelo v2.0 (ciclo H1–H4):** [[Relatório consolidado - Modelo v2]]
+> 🌐 **Relatório interativo (HTML):** `insights/Relatório interativo - Modelo v2.html`
+> 🎓 **Para o orientador:** [[Relatório técnico - Modelo v2]] · [[Resumo executivo técnico - Modelo v2]] · versão computacional: [[Relatório técnico (versão computacional) - Modelo v2]] · [[Resumo executivo (versão computacional) - Modelo v2]]
 
 ## Fases
 | Fase | Status | Nota |
@@ -27,6 +29,7 @@ atualizado: 2026-09-22
 | 4j. H4 decaimento temporal | ❌ **rejeitada** (EOL e UFV) em 01/10 | [[H4 - Decaimento temporal]] |
 | 4k. Fechamento do ciclo (modelo v2.0) | ✅ concluído em 01/10 | [[Relatório consolidado - Modelo v2]] |
 | 4l. H5 modelo contra o ONS (`val_programado`) | ⚖️ **misto** em 14/10: EOL ✅ agrega valor; UFV ❌ ONS basta | [[H5 - Modelo contra o ONS]] |
+| 6. Esteira de produção | 🔄 núcleo pronto e testado em 01/10 (falta Actions + bucket) | [[Esteira de produção]] |
 | 5. Documentação | 🔄 contínua | [[Quebras metodológicas ONS]] · [[Dicionário de Dados]] |
 
 ## Decisões validadas
@@ -62,4 +65,5 @@ atualizado: 2026-09-22
 - **D12 (30/09):** **H3 (hurdle) rejeitada** nas duas séries (MAE +4,5% e +9,3%, n.s.). Resolve o falso positivo (100% → 34% na EOL), mas cria 20–24% de falsos zeros. O classificador subestima o corte em 2025 (−11 a −33 p.p.) por causa da mudança na proporção de zeros, e o viés some em 2026. Isso motiva a hipótese de ponderação temporal. → [[H3 - Hurdle]]
 - **D13 (01/10):** **H4 (decaimento, meia-vida de 180 d) rejeitada.** EOL: Winkler +8,4% (piora significativa). UFV: Winkler −5,5%, mas MAE igual. O viés da baseline troca de sinal (2025 −, 2026 S1 +): o regime oscila, e pesar o recente persegue o nível. **Fim da fila do ciclo: 1 de 4 hipóteses aceita (H1).** → [[H4 - Decaimento temporal]]
 - **D14 (01/10):** ciclo encerrado de propósito (anti p-hacking). **Modelo v2.0 = H0 + H1**, selado. Próximo: esteira de produção. Novas hipóteses só com sinais estruturais do nível do regime. → [[Relatório consolidado - Modelo v2]]
+- **D15 (01/10):** esteira de produção (`producao_diaria.py`) roda o **mesmo código do backtest**. Paridade **28/28 dias idênticos** ao walk-forward oficial. De ponta a ponta em ~4 min, com pico de 5,8 GB. Retrato de dados do backtest preservado em `data_clean_backtest_2026-09-30/`. → [[Esteira de produção]]
 - **D16 (14/10):** **H5: o modelo contra o corte programado pelo ONS.** O `val_programado` sai em D−1 (96% até 23h30 em 2026), então é ex-ante (e não vazamento). **EOL:** o v2.0 erra 19% menos que o ONS calibrado e 17% menos que o bruto (AUC 0,80 contra 0,69) → valor próprio em D+1. **UFV:** o sinal bruto do ONS vence o v2.0 (+34% de MAE) e o v2.0 + sinal → em D+1 o ONS basta. Prioridade passa a ser horizonte longo (H6). → [[H5 - Modelo contra o ONS]]

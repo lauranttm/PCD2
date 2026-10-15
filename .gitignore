@@ -11,6 +11,9 @@ data_raw/**
 !data_raw/_manifest.csv
 !data_raw/_dicionarios_wayback.csv
 data_clean/
+# retratos congelados dos dados do backtest e estado local da esteira de produção
+data_clean_backtest_*/
+estado_producao/
 # Escopo anterior arquivado: ~28 GB de zips da RFB em old/data (a regra antiga
 # "data/raw/rfb_cnpj_*/" deixou de casar depois da mudança para old/)
 # Todo o escopo antigo fica fora do git: além dos dados, old/src/cnj_datajud.py tem uma
@@ -242,3 +245,5 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 .venv/
+# retrato de dados do hold-out do v2.0 (tarefa A1 do plano pós-auditoria)
+holdout_*/

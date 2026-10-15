@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Previsão do Curtailment ENE</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f7;
+  --surface: #fcfcfb;
+  --card: #ffffff;
+  --ink: #0b0b0b;
+  --ink-2: #52514e;
+  --muted: #898781;
+  --grid: #e1e0d9;
+  --axis: #c3c2b7;
+  --border: #e6e5df;
+  --series-1: #2a78d6;
+  --series-1-soft: rgba(42, 120, 214, 0.16);
+  --series-2: #eb6834;
+  --neutral-bar: #b9b8b1;
+  --good: #006300;
+  --bad: #b42828;
+  --bad-bg: #fbeceb;
+  --good-bg: #e9f4e9;
+  --note-bg: #eef4fc;
+  --code-bg: #f1f0ec;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --page: #0d0d0d;
+    --surface: #1a1a19;
+    --card: #161615;
+    --ink: #ffffff;
+    --ink-2: #c3c2b7;
+    --muted: #898781;
+    --grid: #2c2c2a;
+    --axis: #383835;
+    --border: #2c2c2a;
+    --series-1: #3987e5;
+    --series-1-soft: rgba(57, 135, 229, 0.22);
+    --series-2: #d95926;
+    --neutral-bar: #5c5b56;
+    --good: #0ca30c;
+    --bad: #e66767;
+    --bad-bg: #2a1817;
+    --good-bg: #142314;
+    --note-bg: #14202e;
+    --code-bg: #232321;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0d0d0d;
+  --surface: #1a1a19;
+  --card: #161615;
+  --ink: #ffffff;
+  --ink-2: #c3c2b7;
+  --muted: #898781;
+  --grid: #2c2c2a;
+  --axis: #383835;
+  --border: #2c2c2a;
+  --series-1: #3987e5;
+  --series-1-soft: rgba(57, 135, 229, 0.22);
+  --series-2: #d95926;
+  --neutral-bar: #5c5b56;
+  --good: #0ca30c;
+  --bad: #e66767;
+  --bad-bg: #2a1817;
+  --good-bg: #142314;
+  --note-bg: #14202e;
+  --code-bg: #232321;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+}
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
+header.hero { padding: 48px 0 28px; border-bottom: 1px solid var(--border); background: var(--surface); }
+.eyebrow { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); margin: 0 0 8px; }
+h1 { font-size: clamp(26px, 4vw, 38px); line-height: 1.15; margin: 0 0 12px; letter-spacing: -.01em; }
+.lead { font-size: 18px; color: var(--ink-2); max-width: 760px; margin: 0 0 24px; }
+nav.toc { position: sticky; top: 0; z-index: 5; background: var(--surface); border-bottom: 1px solid var(--border); }
+nav.toc .wrap { display: flex; gap: 4px; overflow-x: auto; padding-top: 8px; padding-bottom: 8px; }
+nav.toc a { color: var(--ink-2); text-decoration: none; font-size: 14px; padding: 6px 10px; border-radius: 6px; white-space: nowrap; }
+nav.toc a:hover { background: var(--code-bg); color: var(--ink); }
+section { padding: 40px 0 8px; }
+h2 { font-size: 26px; margin: 0 0 6px; letter-spacing: -.01em; }
+h2 .num { color: var(--muted); font-weight: 500; margin-right: 6px; }
+h3 { font-size: 18px; margin: 28px 0 8px; }
+p { margin: 0 0 14px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 8px 0 24px; }
+.kpi { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+.kpi .v { font-size: 30px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.kpi .l { font-size: 13px; color: var(--ink-2); margin-top: 4px; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px 18px 14px; margin: 16px 0; }
+.chart-title { font-weight: 650; font-size: 16px; margin: 0 0 2px; }
+.chart-sub { color: var(--ink-2); font-size: 13.5px; margin: 0 0 12px; }
+.chart-box { position: relative; height: 320px; }
+.chart-box.tall { height: 420px; }
+.chart-src { color: var(--muted); font-size: 12.5px; margin: 10px 0 0; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
+table { width: 100%; border-collapse: collapse; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { color: var(--ink-2); font-weight: 600; font-size: 13px; }
+td.n, th.n { text-align: right; }
+tr.best td { font-weight: 650; }
+.table-scroll { overflow-x: auto; }
+code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: .88em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--code-bg); border-radius: 10px; padding: 14px 16px; overflow-x: auto; font-size: 13px; line-height: 1.5; }
+pre code { background: none; padding: 0; }
+.callout { border-radius: 10px; padding: 14px 16px; margin: 14px 0; border-left: 4px solid; }
+.callout h4 { margin: 0 0 6px; font-size: 15px; }
+.callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+.callout.bad { background: var(--bad-bg); border-color: var(--bad); }
+.callout.good { background: var(--good-bg); border-color: var(--good); }
+.callout.note { background: var(--note-bg); border-color: var(--series-1); }
+.tag { display: inline-block; font-size: 12px; font-weight: 650; padding: 2px 8px; border-radius: 999px; vertical-align: middle; margin-left: 6px; }
+.tag.ok { color: var(--good); border: 1px solid var(--good); }
+.tag.no { color: var(--bad); border: 1px solid var(--bad); }
+.hyp { border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; margin: 14px 0; background: var(--card); }
+.hyp h3 { margin-top: 0; }
+.hyp dl { display: grid; grid-template-columns: 150px 1fr; gap: 6px 14px; margin: 0; }
+.hyp dt { color: var(--ink-2); font-weight: 600; font-size: 14px; }
+.hyp dd { margin: 0; }
+.toggle { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 10px; }
+.toggle button { background: transparent; color: var(--ink-2); border: 0; padding: 6px 14px; font: inherit; font-size: 14px; cursor: pointer; }
+.toggle button[aria-pressed="true"] { background: var(--code-bg); color: var(--ink); font-weight: 600; }
+details { margin-top: 10px; }
+summary { cursor: pointer; color: var(--ink-2); font-size: 13.5px; }
+ol.flow { counter-reset: s; list-style: none; padding: 0; margin: 0; }
+ol.flow li { counter-increment: s; position: relative; padding: 8px 0 8px 44px; border-left: 2px solid var(--border); margin-left: 14px; }
+ol.flow li::before { content: counter(s); position: absolute; left: -15px; top: 8px; width: 28px; height: 28px; border-radius: 50%; background: var(--card); border: 2px solid var(--series-1); color: var(--ink); font-weight: 650; font-size: 13px; display: grid; place-items: center; }
+footer { color: var(--muted); font-size: 13px; padding: 32px 0 48px; border-top: 1px solid var(--border); margin-top: 32px; }
+.theme-btn { float: right; background: var(--card); border: 1px solid var(--border); color: var(--ink-2); border-radius: 8px; padding: 4px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+@media (max-width: 640px) {
+  .hyp dl { grid-template-columns: 1fr; }
+  .chart-box { height: 280px; }
+  .chart-box.tall { height: 360px; }
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <button class="theme-btn" id="themeBtn" type="button">alternar tema</button>
+    <p class="eyebrow">Relatório técnico · modelo v2.0 · dados abertos do ONS, out/2021–set/2026</p>
+    <h1>Previsão do curtailment por sobreoferta (ENE) no Nordeste</h1>
+    <p class="lead">O modelo prevê, na noite de D−1, que fração da energia eólica e solar do Nordeste será cortada por sobreoferta em D, com uma faixa de incerteza de 90% calibrada. A arquitetura final é um <strong>LightGBM quantílico</strong> sobre um <strong>nível de referência linear</strong>, com <strong>calibração conformal (CQR + ACI)</strong>.</p>
+    <div class="kpis">
+      <div class="kpi"><div class="v">−17,3%</div><div class="l">erro da mediana, eólica NE (v2.0 contra a baseline)</div></div>
+      <div class="kpi"><div class="v">−9,5%</div><div class="l">erro da mediana, solar NE</div></div>
+      <div class="kpi"><div class="v">91,0% · 89,1%</div><div class="l">cobertura da faixa de 90% (eólica · solar)</div></div>
+      <div class="kpi"><div class="v">28 / 28</div><div class="l">dias idênticos entre a esteira de produção e o backtest</div></div>
+    </div>
+    <div class="table-scroll">
+      <table aria-label="Resultados finais">
+        <thead><tr><th>Série</th><th>Modelo</th><th class="n">Erro da mediana (MAE ponderado)</th><th class="n">Winkler 90%</th><th class="n">Cobertura 90%</th></tr></thead>
+        <tbody>
+          <tr><td>Eólica NE</td><td>baseline</td><td class="n">0,0713</td><td class="n">0,2693</td><td class="n">90,3%</td></tr>
+          <tr class="best"><td>Eólica NE</td><td>v2.0 (H0 + H1)</td><td class="n">0,0590</td><td class="n">0,2484</td><td class="n">91,0%</td></tr>
+          <tr><td>Solar NE</td><td>baseline</td><td class="n">0,1207</td><td class="n">0,5512</td><td class="n">88,9%</td></tr>
+          <tr class="best"><td>Solar NE</td><td>v2.0 (H0 + H1)</td><td class="n">0,1093</td><td class="n">0,5080</td><td class="n">89,1%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="chart-src">Walk-forward pareado de jan/2025 a ago/2026 (608 dias na eólica, 530 na solar). As duas melhoras no MAE têm Diebold-Mariano p &lt; 0,001 e sobrevivem à correção de Bonferroni para os 8 testes do ciclo.</p>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções">
+  <div class="wrap">
+    <a href="#problema">1. Problema</a>
+    <a href="#features">2. Features e leakage</a>
+    <a href="#arquitetura">3. Arquitetura</a>
+    <a href="#experimentos">4. Experimentos H1–H4</a>
+    <a href="#mlops">5. MLOps</a>
+    <a href="#proximos">6. Próximos passos</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<section id="problema">
+  <h2><span class="num">1</span>Contexto e formulação do problema</h2>
+  <p><strong>ENE é o corte que o ONS ordena quando o Brasil inteiro gera mais energia do que consegue usar.</strong> Parques eólicos e usinas solares recebem ordem de reduzir a produção, e a energia disponível é descartada. De out/2021 a ago/2026 foram cortados cerca de 73 milhões de MWh (todas as razões; nossa reconstrução bate com o benchmark externo, 72,45 contra 73,4 milhões de MWh até jul/2026). O ENE passou de ~21% do total cortado em 2024 para 67% em 2026, e 95% acontece no Nordeste.</p>
+
+  <h3>Um fenômeno sistêmico e de limiar</h3>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Hipótese intuitiva</th><th>O que os dados mostraram</th></tr></thead>
+      <tbody>
+        <tr><td>Falta linha de transmissão entre NE e SE.</td><td>Nos dias de corte alto, a exportação do NE fica <em>mais longe</em> do teto das linhas (saturação 0,35 na eólica) do que nos dias sem corte (0,51). O SE também sobra: o excesso é do <strong>SIN inteiro</strong>.</td></tr>
+        <tr><td>Mais usinas, proporcionalmente mais corte.</td><td>Comportamento de <strong>limiar</strong>: quase zero até a sobreoferta passar de um nível. E o nível <strong>oscila</strong>: taxa média da eólica NE de 6,1% (2025 S1), 12,7% (2025 S2), 10,2% (2026 S1).</td></tr>
+        <tr><td>Manutenção programada explica o corte.</td><td>Desde set/2025, 0% do ENE cita uma solicitação de intervenção, contra 99,5% dos cortes por indisponibilidade elétrica.</td></tr>
+        <tr><td>O corte eólico acontece quando venta muito.</td><td>O horário médio do corte eólico fica perto das 11h, o pico solar. O motor comum é a solar (usinas e telhados) somada à demanda nacional.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <p class="chart-title">O corte deixou de ser exceção: os dias sem corte caíram de ~90% para menos de 10%</p>
+    <p class="chart-sub">Fração de dias sem ENE por mês, Nordeste (dias aptos). Antes de 2025, 87% dos dias da eólica não tinham corte; na janela de teste, 30%.</p>
+    <div class="chart-box"><canvas id="chRegime" role="img" aria-label="Fração mensal de dias sem corte, eólica e solar do Nordeste"></canvas></div>
+    <p class="chart-src">Fonte: dados reais do ONS (alvo_diario.parquet), out/2021–ago/2026. A solar só tem dados desde abr/2024.</p>
+    <details><summary>ver os dados em tabela</summary><div class="table-scroll" id="tbRegime"></div></details>
+  </div>
+
+  <h3>Por que o alvo é uma taxa, e não MWh</h3>
+  <p><code>y_taxa_ene</code> = energia cortada por ENE ÷ energia potencial (geração verificada + todo o corte apurado), por fonte, subsistema e dia. A capacidade eólica e solar do NE mais que dobrou na janela. Em MWh, o modelo aprenderia sobretudo que "o tempo passa e o número cresce", um <strong>viés de capacidade instalada</strong>. A taxa torna comparáveis dias de 2022 e de 2026.</p>
+  <ul>
+    <li><strong>Peso de treino</strong> <code>w_exposicao</code>: energia potencial × fração das semi-horas com referência válida. O ONS publica como zero algumas referências ausentes; esses dias perdem peso e, acima de 50% de ausência, saem do treino. <strong>Nada é imputado no alvo.</strong></li>
+    <li><strong>Separação por fonte:</strong> eólica (desde out/2021) e solar (desde abr/2024) têm pipelines próprios. Numa matriz única, o <code>dropna</code> sobre a irradiância apagaria 30 meses do histórico eólico.</li>
+  </ul>
+</section>
+
+<section id="features">
+  <h2><span class="num">2</span>Engenharia de features e prevenção de leakage</h2>
+
+  <div class="callout note">
+    <h4>A regra de ouro: só dados ex-ante</h4>
+    <p>Cada feature respondeu à pergunta "esse valor já estaria publicado na noite de D−1?". Medimos a latência real: os arquivos do ONS saem por volta das 19h com dados <strong>até o dia anterior</strong>. Na noite de D−1, a medição mais recente é de <strong>D−2</strong>. Toda janela móvel é estritamente passada (<code>shift(1)</code> antes do <code>rolling</code>), e a função <code>preparar_exante()</code> é a mesma no backtest e na produção.</p>
+  </div>
+
+  <h3>Variáveis adotadas</h3>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Variável</th><th>Grupo</th><th>Versão usada</th><th>Por quê</th></tr></thead>
+      <tbody>
+        <tr><td><code>carga_residual_sin_min_frac</code></td><td>H1</td><td>publicada em D−1</td><td>balanço nacional previsto no momento mais apertado do dia (§4)</td></tr>
+        <tr><td><code>vento_ms</code></td><td>recurso (eólica)</td><td>D−2</td><td>vento medido nos anemômetros; o de D−1 só sai em D</td></tr>
+        <tr><td><code>irradiancia_wm2</code></td><td>recurso (solar)</td><td>D−2</td><td>irradiância medida; só existe desde 2024, por isso fica fora do pipeline eólico</td></tr>
+        <tr><td><code>vento_ne_ms</code></td><td>recurso (solar)</td><td>D−2</td><td>competição sistêmica: vento forte também enche a rede ao meio-dia</td></tr>
+        <tr><td><code>fc_mmgd</code></td><td>proxy solar</td><td>D−2</td><td>geração dos telhados (ONS) ÷ capacidade cadastrada (ANEEL); histórico desde 2021</td></tr>
+        <tr><td><code>anom_carga_sem_mmgd_mwh</code></td><td>demanda</td><td>carga <strong>programada</strong> de D</td><td>a carga observada de D seria oráculo; a programada sai em D−1</td></tr>
+        <tr><td><code>ear_pct_lag2</code>, <code>ear_se_pct_lag2</code></td><td>reservatórios</td><td>D−2</td><td>o armazenamento de D−1 não está fechado na hora da previsão</td></tr>
+        <tr><td><code>cap_eol_mw</code>, <code>cap_ufv_mw</code>, <code>gd_ufv_cap_mw</code></td><td>estrutural</td><td>cadastro</td><td>escala do parque eólico, solar e de telhados</td></tr>
+        <tr><td><code>interlig_total_mva</code>, <code>teto_export_mw_lag2</code></td><td>estrutural</td><td>cadastro; p99 de 90 dias até D−2</td><td>capacidade de escoamento e teto empírico de exportação</td></tr>
+        <tr><td><code>carga_ref_365_mwh</code></td><td>estrutural</td><td>média até D−1</td><td>nível da demanda no último ano</td></tr>
+        <tr><td>10 de calendário</td><td>calendário</td><td>determinístico</td><td>sábado, domingo, feriados, pontes, harmônicos anuais e semestrais</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <p class="chart-title">No modelo v2.0, a carga residual do SIN é a feature mais usada nas duas séries</p>
+    <p class="chart-sub">Importância por ganho no LightGBM da mediana (% do ganho total), modelo treinado com dados até 29/08/2026.</p>
+    <div class="toggle" role="group" aria-label="Série"><button type="button" data-imp="EOL" aria-pressed="true">Eólica NE</button><button type="button" data-imp="UFV" aria-pressed="false">Solar NE</button></div>
+    <div class="chart-box tall"><canvas id="chImp" role="img" aria-label="Importância das features por ganho"></canvas></div>
+    <p class="chart-src">A importância por ganho mede quanto cada variável reduz a perda nas divisões das árvores. Não é efeito causal e tende a favorecer variáveis contínuas.</p>
+    <details><summary>ver os dados em tabela</summary><div class="table-scroll" id="tbImp"></div></details>
+  </div>
+
+  <h3>Variáveis testadas e descartadas</h3>
+  <div class="callout bad">
+    <h4>Vazamento direto do alvo</h4>
+    <ul>
+      <li><code>fc_potencial</code> (potencial ÷ capacidade) e <code>carga_liq_pot</code> (carga − potencial): o potencial é geração + corte, então ambas contêm o próprio alvo.</li>
+    </ul>
+  </div>
+  <div class="callout bad">
+    <h4>Vazamento da decisão do operador</h4>
+    <ul>
+      <li><code>val_programado</code> do ONS: a geração programada já desconta o corte que o DESSEM decidiu. Num dia de amostra (10/08/2025), previsão − programado = 110 GWh, contra ~146 GWh de corte real. O pipeline nunca lê essa coluna.</li>
+      <li>Intercâmbio, geração hidráulica e térmica do dia: decididas ao mesmo tempo que o corte (endógenas).</li>
+      <li>CMO e PLD (DESSEM): melhoram o ajuste, mas são mediadores da própria decisão de corte.</li>
+    </ul>
+  </div>
+  <div class="callout bad">
+    <h4>Look-ahead bias</h4>
+    <ul>
+      <li>Clima <strong>observado</strong> no próprio dia D: uma versão antiga do walk-forward usava; inflava o desempenho em ~20%. Trocado por D−2.</li>
+      <li>Reservatórios em D−1: trocados por D−2 antes dos experimentos. O impacto foi nulo (p ≥ 0,40), mas o vazamento foi eliminado por princípio.</li>
+    </ul>
+  </div>
+  <div class="callout bad">
+    <h4>Sem ganho preditivo</h4>
+    <ul>
+      <li><code>idx_sobreoferta</code>, índice manual com pesos fixos: os pesos não são identificáveis (sinal invertido em 15–46% das reamostragens).</li>
+      <li>Índice de tempo: redundante com o bloco estrutural (VIF &gt; 100).</li>
+      <li>Bloco macro e hidrológico (ENA, El Niño, Brent, Henry Hub, CVU, IBC-Br, bandeira tarifária, dummies regulatórias): piorou o erro fora da amostra em 9–15% e não superou placebos.</li>
+      <li>Previsão meteorológica ECMWF: ver H2.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="arquitetura">
+  <h2><span class="num">3</span>Arquitetura do modelo (pipeline v2.0)</h2>
+<pre><code>data_raw/   Parquet do ONS, APIs de carga, ANEEL        (etl_ons.py, etl_complementar.py; manifesto sha256)
+   │
+   ▼  tratamento.py → tratamento_macro.py → alvo_features.py → h1_carga_residual.py
+data_clean/modelagem/   alvo_diario + features_diario_{eolica,solar}
+   │
+   ▼  preparar_exante()        o que se saberia na noite de D−1
+treino semanal   nível de referência (Ridge) → 7 × LightGBM quantílico (τ = 5% … 95%)
+   │             CQR: calibra a faixa nos últimos 120 dias do treino
+   ▼
+inferência diária   7 quantis + faixa de 90% ajustada pelo ACI</code></pre>
+  <div class="grid-2">
+    <div>
+      <h3>LightGBM quantílico</h3>
+      <p>Sete modelos, um por quantil, com perda quantílica (<em>pinball</em>). A mediana é o cenário central, e os extremos formam a faixa. As árvores capturam o limiar e as interações (domingo × sol forte × demanda baixa) sem especificá-las. Hiperparâmetros: <code>learning_rate</code> 0,05, <code>num_leaves</code> 15, <code>min_data_in_leaf</code> 20, 300 iterações.</p>
+    </div>
+    <div>
+      <h3>O "piso" de referência</h3>
+      <p>Árvores <strong>não extrapolam</strong>: numa auditoria, 68–100% dos dias de teste tinham capacidade acima da máxima do treino. Uma Ridge calcula um nível de referência, e o LightGBM aprende o desvio (<code>init_score</code>). Com a validação livre, a Ridge encolheu os coeficientes estruturais quase a zero e virou a <strong>média recente da taxa</strong>: extrapolar a capacidade em linha reta errava mais do que não extrapolar.</p>
+    </div>
+    <div>
+      <h3>CQR: calibração conformal</h3>
+      <p>Os quantis são treinados sem os últimos 120 dias do treino. Nesses dias, medimos o quanto o valor real escapou da faixa bruta e alargamos ou estreitamos a faixa para cobrir 90% deles.</p>
+    </div>
+    <div>
+      <h3>ACI: calibração adaptativa</h3>
+      <p>Como a distribuição muda, o CQR sozinho perde a garantia. A cada retreino semanal, o nível alvo é ajustado conforme as previsões recentes caíram fora da faixa. Só entram resultados já publicados (data ≤ D−2).</p>
+    </div>
+  </div>
+  <div class="callout note">
+    <h4>Protocolo de validação</h4>
+    <p>Walk-forward com janela expansiva (mínimo de 365 dias na eólica e 270 na solar), retreino a cada 7 dias e <em>gap</em> de 1 dia: para prever D, o treino termina em D−2. Comparações dia a dia com Diebold-Mariano (erros HAC, 7 defasagens), que testa se a diferença de erro é grande demais para ser acaso, considerando a correlação entre dias vizinhos.</p>
+  </div>
+
+  <div class="card">
+    <p class="chart-title">A faixa de 90% acompanha o corte real dia a dia</p>
+    <p class="chart-sub">Previsões ex-ante do walk-forward oficial, abr–ago/2026: corte real, mediana prevista e faixa de 90%.</p>
+    <div class="toggle" role="group" aria-label="Série"><button type="button" data-ser="EOL" aria-pressed="true">Eólica NE</button><button type="button" data-ser="UFV" aria-pressed="false">Solar NE</button></div>
+    <div class="chart-box tall"><canvas id="chSerie" role="img" aria-label="Corte real, mediana prevista e faixa de 90%"></canvas></div>
+    <p class="chart-src" id="srcSerie"></p>
+  </div>
+</section>
+
+<section id="experimentos">
+  <h2><span class="num">4</span>Metodologia e ciclo de experimentos (H1–H4)</h2>
+  <p><strong>Regras:</strong> critérios escritos no código <em>antes</em> de baixar dados ou rodar; uma única especificação por hipótese; comparação pareada nos mesmos dias (jan/2025–ago/2026); o braço de controle tinha de reproduzir exatamente a baseline. Critérios por série: <strong>K1</strong> erro da mediana menor com p &lt; 0,05; <strong>K2</strong> Winkler (penaliza faixa larga e valor fora) menor, sem piora significativa; <strong>K3</strong> cobertura entre 88% e 92%.</p>
+
+  <div class="grid-2">
+    <div class="card">
+      <p class="chart-title">A H1 reduziu o erro da mediana nas duas séries</p>
+      <p class="chart-sub">Erro absoluto médio da mediana, ponderado pela energia (menor é melhor).</p>
+      <div class="chart-box"><canvas id="chMae" role="img" aria-label="MAE da baseline contra a v2.0"></canvas></div>
+    </div>
+    <div class="card">
+      <p class="chart-title">E estreitou a faixa sem perder cobertura</p>
+      <p class="chart-sub">Winkler score da faixa de 90% (menor é melhor).</p>
+      <div class="chart-box"><canvas id="chWink" role="img" aria-label="Winkler da baseline contra a v2.0"></canvas></div>
+    </div>
+  </div>
+
+  <div class="hyp">
+    <h3>H1 · Carga residual do SIN <span class="tag ok">adotada</span></h3>
+    <dl>
+      <dt>Por que testar</dt><dd>Se o ENE é sobreoferta do sistema inteiro, o modelo precisa de um sinal nacional, e as features eram todas regionais.</dd>
+      <dt>A feature</dt><dd>Para cada meia hora de D: carga programada do SIN − geração estimada dos telhados (fator de capacidade de D−2) − <strong>previsão</strong> eólica e solar do ONS (<code>val_previsao</code>, ~549 usinas), dividido pela carga. Fica o <strong>mínimo do dia</strong>, que cai em mediana às 11h00–11h30, a hora do corte.</dd>
+      <dt>O que revelou</dt><dd>Erro da mediana −17,3% (eólica) e −9,5% (solar), p &lt; 0,001; Winkler −7,8%; cobertura mantida. A capacidade de separar dias com e sem corte subiu de 0,74 para 0,79 e de 0,70 para 0,75.</dd>
+      <dt>Auditoria</dt><dd>A previsão do ONS acompanha a energia disponível (R² = 0,90), não a gerada depois do corte (0,73). Sem os 81 arquivos republicados com atraso, a H1 continua aceita.</dd>
+      <dt>Decisão</dt><dd>Entra no modelo, que vira a v2.0.</dd>
+    </dl>
+  </div>
+
+  <div class="hyp">
+    <h3>H2 · Previsão meteorológica ECMWF <span class="tag no">descartada</span></h3>
+    <dl>
+      <dt>Por que testar</dt><dd>O modelo usa vento e sol de D−2; uma previsão numérica para D parecia ganho certo.</dd>
+      <dt>Como</dt><dd>Open-Meteo, rodadas anteriores do ECMWF (<code>previous_day2</code>: emitida ≥ 48 h antes, a única segura para o prazo das 23h30), em 51 células eólicas e 25 solares do cadastro da ANEEL, mais as capitais para os telhados. Colunas <strong>somadas</strong> às antigas.</dd>
+      <dt>O que revelou</dt><dd>A previsão acompanha muito melhor o clima real (vento: 0,96 contra 0,69 de correlação), mas o erro do corte mudou +1,2% e −1,1%, p ≥ 0,14. Dado o balanço nacional, o clima regional não acrescenta informação. A feature da H1 não é "clima mastigado": o ECMWF explica só 38% dela.</dd>
+      <dt>Decisão</dt><dd>Fora do modelo; uma dependência externa a menos em produção.</dd>
+    </dl>
+  </div>
+
+  <div class="hyp">
+    <h3>H3 · Modelo em duas etapas (hurdle) <span class="tag no">descartada</span></h3>
+    <dl>
+      <dt>Por que testar</dt><dd>A v2.0 nunca prevê "corte zero": em 100% dos dias sem corte da eólica, a mediana ficou acima de zero.</dd>
+      <dt>Como</dt><dd>Um classificador estima a probabilidade de corte; um segundo modelo, treinado só nos dias com corte, estima quanto. Se a probabilidade é menor que 50%, a mediana prevista é zero.</dd>
+      <dt>O que revelou</dt><dd>O alarme falso caiu de 100% para 34% (eólica), mas o <strong>falso zero</strong> subiu para 20–24%. Erro da mediana +4,5% e +9,3% (p ≈ 0,13). A <strong>distribuição do alvo mudou drasticamente do treino para o teste</strong> (74–87% de dias sem corte antes de 2025, contra 24–30% depois), e o classificador quebrou: subestimou a chance de corte em 11 a 33 pontos percentuais em 2025.</dd>
+      <dt>Decisão</dt><dd>Fora do modelo. A piora não foi significativa: a rejeição é por falta de ganho.</dd>
+    </dl>
+  </div>
+
+  <div class="hyp">
+    <h3>H4 · Decaimento exponencial dos pesos <span class="tag no">descartada</span></h3>
+    <dl>
+      <dt>Por que testar</dt><dd>A H3 mostrou um modelo preso ao regime antigo; esquecer o passado aos poucos parecia a correção natural.</dd>
+      <dt>Como</dt><dd>O peso de cada dia cai pela metade a cada 180 dias de idade, nos dois estágios. A meia-vida foi fixada sem varredura.</dd>
+      <dt>O que revelou</dt><dd>O Winkler da eólica <strong>piorou 8,4%</strong>, com significância; a solar melhorou o Winkler (−5,5%), mas não o erro central. O viés da mediana troca de sinal entre 2025 (−) e 2026 S1 (+): o nível oscila, e pesar o recente persegue o último pico. Explicação provável, não testada isoladamente: com meia-vida de 180 dias, a estação oposta pesa mais que a mesma estação do ano anterior.</dd>
+      <dt>Decisão</dt><dd>Fora do modelo; a regra exigia os três critérios.</dd>
+    </dl>
+  </div>
+
+  <div class="card">
+    <p class="chart-title">Só a H1 reduziu o erro; as outras três empataram ou pioraram</p>
+    <p class="chart-sub">Variação do erro da mediana contra o modelo vigente em cada teste (negativo = melhor). A H1 foi comparada à baseline; H2–H4, ao modelo já com a H1.</p>
+    <div class="chart-box"><canvas id="chPlacar" role="img" aria-label="Variação do erro por hipótese"></canvas></div>
+    <p class="chart-src">Diferença estatisticamente significativa (p &lt; 0,05) apenas na H1.</p>
+  </div>
+
+  <div class="callout good">
+    <h4>Lição do ciclo</h4>
+    <p>Nem mais informação local (H2), nem outro formato de modelo (H3), nem outra ponderação no tempo (H4) resolveram o erro restante. Ele vem do <strong>nível geral do corte</strong>, que muda entre semestres. Com 4 hipóteses × 2 séries = 8 testes, a correção de Bonferroni exige p &lt; 0,006, e a H1 continua significativa.</p>
+  </div>
+</section>
+
+<section id="mlops">
+  <h2><span class="num">5</span>MLOps e esteira de produção</h2>
+  <div class="callout good">
+    <h4>Produção = backtest</h4>
+    <p>A esteira não reimplementa nada: chama o mesmo ETL, a mesma cadeia de tratamento e a mesma <code>preparar_exante()</code>, com a janela estendida até D. O teste de paridade rodou a esteira "no passado" em 4 semanas de 2025 e 2026: <strong>28 de 28 dias idênticos</strong> ao walk-forward oficial (tolerância de 10⁻¹² em quantis, faixa e ajuste do ACI).</p>
+  </div>
+
+  <h3>Orquestração diária</h3>
+  <ol class="flow">
+    <li><strong>20h00:</strong> confere se a previsão eólica/solar do ONS e a carga programada de D já saíram; repete a cada 15 min.</li>
+    <li><strong>Atualização (~4 min, pico de 5,8 GB):</strong> ETL incremental (13 s), cargas (~2,5 min), tratamento (~1 min) e feature da H1.</li>
+    <li><strong>Modelo:</strong> retreina se começou uma nova semana na grade do walk-forward; senão, carrega o modelo salvo (~3,7 MB por série). O ajuste do ACI é reconstruído a partir do histórico de previsões.</li>
+    <li><strong>Até 23h30:</strong> grava uma linha num Parquet <em>append-only</em>, um log JSON (versão do código, sha256 dos insumos, tempo por etapa) e envia a notificação.</li>
+  </ol>
+
+  <h3>Latência das fontes do ONS (medida em 01/10/2026)</h3>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Fonte</th><th>Publicação</th><th>Na noite de D−1</th></tr></thead>
+      <tbody>
+        <tr><td>Restrição, <code>_detail</code> (recurso e corte realizado), reservatórios</td><td>todo dia ~19h, dados até o dia anterior</td><td>até D−2</td></tr>
+        <tr><td>API de carga verificada (com telhados)</td><td>quase em tempo real</td><td>disponível</td></tr>
+        <tr><td>Previsão × programado eólica/solar</td><td>~20h30 (mediana)</td><td>disponível até 23h30</td></tr>
+        <tr><td>API de carga programada de D</td><td>em medição</td><td>a confirmar</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Tolerância a falhas</h3>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Situação às 23h30</th><th>Política</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>previsão do ONS ausente</td><td>feature da H1 = NaN; o LightGBM segue o ramo de ausentes aprendido no treino (há NaN antes de out/2024)</td><td>degradada</td></tr>
+        <tr><td>carga programada ausente</td><td>usa a carga real do mesmo dia da semana anterior</td><td>degradada</td></tr>
+        <tr><td>medição de D−2 ausente</td><td>não emite previsão</td><td>falha, com o motivo</td></tr>
+        <tr><td>etapa do pipeline quebra</td><td>não emite; o log guarda o erro</td><td>falha</td></tr>
+        <tr><td>previsão já emitida</td><td>nunca é reprocessada; republicações do ONS só vão para o log</td><td>—</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout note">
+    <h4>Incidente registrado</h4>
+    <p>A primeira atualização incremental rodou sobre os dados do backtest e capturou revisões retroativas do ONS (reservatório do SE alterado em até 0,0025 p.p.). O retrato de 30/09/2026 foi restaurado e preservado, e a esteira passou a usar diretórios próprios (<code>PCD2_RAW</code>, <code>PCD2_CLEAN</code>).</p>
+  </div>
+</section>
+
+<section id="proximos">
+  <h2><span class="num">6</span>Próximos passos e limitações</h2>
+  <div class="callout good">
+    <h4>Por que interromper os testes de arquitetura</h4>
+    <p>Três intervenções de natureza distinta falharam com o mesmo resíduo: o nível do regime. Continuar testando variantes até alguma passar inflaria a taxa de falsas descobertas (p-hacking) e anularia a validade dos testes já feitos. O ciclo foi encerrado de propósito, e a v2.0 foi selada.</p>
+  </div>
+  <div class="grid-2">
+    <div>
+      <h3>Engenharia de dados e MLOps</h3>
+      <ul>
+        <li>Hospedar a esteira no GitHub Actions (cron às 20h) com o estado num <em>bucket</em> de objetos.</li>
+        <li>Tornar incremental o download da carga programada (~2,5 min hoje).</li>
+        <li>Medir o horário de publicação da carga programada de D.</li>
+        <li>Reavaliar a cada trimestre com as previsões realmente emitidas.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Modelagem: dados novos, não variações de algoritmo</h3>
+      <ul>
+        <li>Sinais estruturais que expliquem o nível do regime: entrada de linhas de transmissão, procedimentos do ONS, geração térmica obrigatória.</li>
+        <li>O hurdle só deve voltar depois que o nível estiver estável, com correção explícita da mudança de distribuição.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="callout bad">
+    <h4>Limitações conhecidas</h4>
+    <ul>
+      <li>Não serve para planejamento de longo prazo: com a expansão do PDE, as faixas não calibram, e o plano errou a capacidade solar em ~21% em 14 meses.</li>
+      <li>Janela de avaliação de 20 meses, limitada pela previsão do ONS (desde out/2024).</li>
+      <li>Cobertura das previsões degradadas não validada (só 13 dias históricos sem a previsão do ONS).</li>
+      <li>Setembro de 2026 sem previsões no histórico do ACI.</li>
+    </ul>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">Dados: ONS (dados abertos e APIs de carga), ANEEL (SIGA e geração distribuída), Open-Meteo (H2). Números calculados a partir de <code>data_clean/eda/</code> (retrato de 30/09/2026). Código em <code>src/</code>; documentação no vault <code>insights/</code>.</div>
+</footer>
+
+<script>
+const DADOS = {"zeros_EOL": {"2021-10": 90.0, "2021-11": 93.3, "2021-12": 96.7, "2022-01": 100.0, "2022-02": 100.0, "2022-03": 100.0, "2022-04": 100.0, "2022-05": 96.8, "2022-06": 100.0, "2022-07": 96.8, "2022-08": 90.3, "2022-09": 100.0, "2022-10": 90.3, "2022-11": 96.7, "2022-12": 93.5, "2023-01": 90.3, "2023-02": 100.0, "2023-03": 100.0, "2023-04": 96.7, "2023-05": 77.4, "2023-06": 70.0, "2023-07": 77.4, "2023-08": 87.1, "2023-09": 86.7, "2023-10": 77.4, "2023-11": 80.0, "2023-12": 87.1, "2024-01": 87.1, "2024-02": 93.1, "2024-03": 93.5, "2024-04": 86.7, "2024-05": 74.2, "2024-06": 73.3, "2024-07": 83.9, "2024-08": 83.9, "2024-09": 80.0, "2024-10": 74.2, "2024-11": 73.3, "2024-12": 19.4, "2025-01": 74.2, "2025-02": 78.6, "2025-03": 67.7, "2025-04": 53.3, "2025-05": 9.7, "2025-06": 30.0, "2025-07": 16.1, "2025-08": 16.1, "2025-09": 16.7, "2025-10": 32.3, "2025-11": 16.7, "2025-12": 38.7, "2026-01": 48.4, "2026-02": 53.6, "2026-03": 12.9, "2026-04": 3.3, "2026-05": 6.5, "2026-06": 33.3, "2026-07": 0.0, "2026-08": 6.5}, "zeros_UFV": {"2024-04": 90.0, "2024-05": 76.7, "2024-06": 70.0, "2024-07": 87.1, "2024-08": 83.9, "2024-09": 80.0, "2024-10": 74.2, "2024-11": 73.3, "2024-12": 32.3, "2025-01": 73.3, "2025-02": 75.0, "2025-03": 67.7, "2025-04": 53.3, "2025-05": 9.7, "2025-06": 30.0, "2025-07": 12.9, "2025-08": 16.1, "2025-09": 16.7, "2025-10": 32.3, "2025-11": 13.3, "2025-12": 41.9, "2026-01": 51.6, "2026-02": 53.6, "2026-03": 12.9, "2026-04": 3.3, "2026-05": 6.5, "2026-06": 33.3, "2026-07": 0.0, "2026-08": 6.5}, "imp_EOL": [["carga_residual_sin_min_frac", 19.0], ["anom_carga_sem_mmgd_mwh", 11.7], ["teto_export_mw_lag2", 11.2], ["vento_ms", 6.7], ["cap_eol_mw", 6.5], ["sen_2ano", 6.3], ["carga_ref_365_mwh", 6.1], ["fc_mmgd", 5.2], ["ear_pct_lag2", 4.9], ["sen_ano", 4.9], ["cos_ano", 4.6], ["ear_se_pct_lag2", 3.3], ["gd_ufv_cap_mw", 3.1], ["cos_2ano", 2.3], ["domingo", 2.2], ["cap_ufv_mw", 0.8], ["sabado", 0.6], ["interlig_total_mva", 0.5], ["frac_pop_feriado_estadual", 0.2], ["feriado_em_dia_util", 0.0], ["ponto_facultativo", 0.0], ["ponte", 0.0]], "serie_EOL": {"d": ["2026-04-01", "2026-04-02", "2026-04-03", "2026-04-04", "2026-04-05", "2026-04-06", "2026-04-07", "2026-04-08", "2026-04-09", "2026-04-10", "2026-04-11", "2026-04-12", "2026-04-13", "2026-04-14", "2026-04-15", "2026-04-16", "2026-04-17", "2026-04-18", "2026-04-19", "2026-04-20", "2026-04-21", "2026-04-22", "2026-04-23", "2026-04-24", "2026-04-25", "2026-04-26", "2026-04-27", "2026-04-28", "2026-04-29", "2026-04-30", "2026-05-01", "2026-05-02", "2026-05-03", "2026-05-04", "2026-05-05", "2026-05-06", "2026-05-07", "2026-05-08", "2026-05-09", "2026-05-10", "2026-05-11", "2026-05-12", "2026-05-13", "2026-05-14", "2026-05-15", "2026-05-16", "2026-05-17", "2026-05-18", "2026-05-19", "2026-05-20", "2026-05-21", "2026-05-22", "2026-05-23", "2026-05-24", "2026-05-25", "2026-05-26", "2026-05-27", "2026-05-28", "2026-05-29", "2026-05-30", "2026-05-31", "2026-06-01", "2026-06-02", "2026-06-03", "2026-06-04", "2026-06-05", "2026-06-06", "2026-06-07", "2026-06-08", "2026-06-09", "2026-06-10", "2026-06-11", "2026-06-12", "2026-06-13", "2026-06-14", "2026-06-15", "2026-06-16", "2026-06-17", "2026-06-18", "2026-06-19", "2026-06-20", "2026-06-21", "2026-06-22", "2026-06-23", "2026-06-24", "2026-06-25", "2026-06-26", "2026-06-27", "2026-06-28", "2026-06-29", "2026-06-30", "2026-07-01", "2026-07-02", "2026-07-03", "2026-07-04", "2026-07-05", "2026-07-06", "2026-07-07", "2026-07-08", "2026-07-09", "2026-07-10", "2026-07-11", "2026-07-12", "2026-07-13", "2026-07-14", "2026-07-15", "2026-07-16", "2026-07-17", "2026-07-18", "2026-07-19", "2026-07-20", "2026-07-21", "2026-07-22", "2026-07-23", "2026-07-24", "2026-07-25", "2026-07-26", "2026-07-27", "2026-07-28", "2026-07-29", "2026-07-30", "2026-07-31", "2026-08-01", "2026-08-02", "2026-08-03", "2026-08-04", "2026-08-05", "2026-08-06", "2026-08-07", "2026-08-08", "2026-08-09", "2026-08-10", "2026-08-11", "2026-08-12", "2026-08-13", "2026-08-14", "2026-08-15", "2026-08-16", "2026-08-17", "2026-08-18", "2026-08-19", "2026-08-20", "2026-08-21", "2026-08-22", "2026-08-23", "2026-08-24", "2026-08-25", "2026-08-26", "2026-08-27", "2026-08-28", "2026-08-29", "2026-08-30", "2026-08-31"], "y": [0.065, 0.1025, 0.2129, 0.2293, 0.2154, 0.0328, 0.155, 0.0426, 0.0561, 0.0, 0.1349, 0.1574, 0.055, 0.1554, 0.1494, 0.1119, 0.0895, 0.1159, 0.1227, 0.0309, 0.1405, 0.0826, 0.1336, 0.083, 0.1305, 0.1923, 0.0704, 0.0787, 0.0933, 0.1387, 0.18, 0.2163, 0.2696, 0.1405, 0.2056, 0.1445, 0.1944, 0.0701, 0.0685, 0.1187, 0.0638, 0.1823, 0.1686, 0.0908, 0.0, 0.0365, 0.1141, 0.0203, 0.0, 0.0438, 0.0568, 0.0607, 0.1783, 0.2294, 0.1537, 0.1869, 0.1286, 0.1033, 0.1431, 0.1383, 0.2187, 0.0621, 0.0427, 0.1194, 0.2548, 0.2299, 0.2383, 0.1972, 0.0708, 0.0545, 0.0, 0.0, 0.0, 0.0, 0.1418, 0.0, 0.0, 0.0, 0.1396, 0.0999, 0.0192, 0.089, 0.0641, 0.0, 0.0159, 0.0, 0.0, 0.1031, 0.2692, 0.2412, 0.1393, 0.1894, 0.219, 0.1994, 0.1883, 0.1751, 0.0503, 0.063, 0.0866, 0.1377, 0.091, 0.1537, 0.1978, 0.03, 0.0611, 0.2125, 0.2442, 0.2268, 0.306, 0.4071, 0.1655, 0.1589, 0.0768, 0.1276, 0.0398, 0.1225, 0.2531, 0.1214, 0.1227, 0.0659, 0.0595, 0.1809, 0.3147, 0.2909, 0.1441, 0.1395, 0.0757, 0.0796, 0.0, 0.1088, 0.235, 0.1087, 0.0, 0.1214, 0.0852, 0.0586, 0.2703, 0.3608, 0.2275, 0.1941, 0.0845, 0.114, 0.056, 0.1357, 0.3083, 0.159, 0.1629, 0.0677, 0.0717, 0.0405, 0.1774, 0.2527, 0.118], "q50": [0.1107, 0.1068, 0.1762, 0.2049, 0.3289, 0.1693, 0.1591, 0.1111, 0.1122, 0.0829, 0.1335, 0.275, 0.1253, 0.0505, 0.0457, 0.066, 0.051, 0.1283, 0.2034, 0.1214, 0.2124, 0.1221, 0.1274, 0.1168, 0.0988, 0.2399, 0.0877, 0.1179, 0.1509, 0.1252, 0.2475, 0.2468, 0.2929, 0.1412, 0.168, 0.1693, 0.145, 0.1446, 0.2188, 0.3037, 0.0778, 0.1457, 0.1569, 0.1552, 0.1354, 0.1177, 0.2278, 0.093, 0.0681, 0.0907, 0.0834, 0.1096, 0.2179, 0.2459, 0.0621, 0.1268, 0.0891, 0.0895, 0.1251, 0.2304, 0.2739, 0.0952, 0.1411, 0.1525, 0.2669, 0.1789, 0.2088, 0.302, 0.13, 0.1171, 0.1113, 0.0927, 0.0467, 0.0954, 0.2353, 0.0573, 0.0557, 0.0805, 0.122, 0.123, 0.1325, 0.2329, 0.0578, 0.1241, 0.1274, 0.1294, 0.1286, 0.2311, 0.3114, 0.1423, 0.1132, 0.132, 0.1075, 0.0871, 0.2124, 0.2738, 0.1348, 0.1154, 0.0775, 0.1264, 0.1211, 0.1446, 0.2504, 0.0911, 0.0721, 0.1576, 0.1691, 0.2014, 0.2682, 0.3336, 0.129, 0.12, 0.1078, 0.0983, 0.1092, 0.2044, 0.278, 0.1188, 0.104, 0.1092, 0.1147, 0.1669, 0.289, 0.3312, 0.1929, 0.1421, 0.1261, 0.1288, 0.1435, 0.1992, 0.2848, 0.1548, 0.2008, 0.167, 0.1193, 0.1142, 0.2488, 0.3071, 0.2022, 0.1158, 0.1192, 0.1223, 0.1139, 0.2047, 0.3104, 0.2425, 0.2061, 0.1201, 0.0939, 0.1102, 0.1983, 0.2964, 0.1373], "lo": [0.0005, 0.0008, 0.0537, 0.1068, 0.1201, 0.0347, 0.0079, 0.008, 0.0128, 0.0161, 0.0312, 0.0884, 0.0254, 0.0, 0.0, 0.0107, 0.0, 0.0292, 0.0779, 0.0195, 0.0781, 0.0052, 0.0043, 0.006, 0.0359, 0.1267, 0.0213, 0.0252, 0.0174, 0.0273, 0.125, 0.0945, 0.0915, 0.0559, 0.0366, 0.0371, 0.0305, 0.029, 0.1165, 0.1178, 0.0135, 0.0212, 0.0241, 0.0234, 0.0188, 0.0411, 0.1125, 0.0064, 0.0099, 0.0086, 0.0071, 0.0109, 0.1011, 0.1181, 0.0, 0.0079, 0.0197, 0.018, 0.0048, 0.0898, 0.1085, 0.0117, 0.0119, 0.0127, 0.0972, 0.047, 0.0963, 0.1042, 0.0617, 0.0349, 0.0105, 0.0145, 0.008, 0.0008, 0.0891, 0.0008, 0.0032, 0.0128, 0.0044, 0.0, 0.0, 0.0954, 0.0, 0.0, 0.0, 0.0, 0.0034, 0.0798, 0.09, 0.0, 0.0, 0.0005, 0.0, 0.0, 0.0864, 0.0942, 0.0098, 0.0, 0.0, 0.0, 0.0, 0.0332, 0.1198, 0.0, 0.0, 0.0237, 0.0234, 0.0278, 0.0868, 0.0957, 0.0112, 0.0036, 0.0, 0.0, 0.0012, 0.0842, 0.1126, 0.0, 0.0, 0.0001, 0.0, 0.0269, 0.0777, 0.0986, 0.0532, 0.0022, 0.0, 0.0, 0.0, 0.0848, 0.1156, 0.0363, 0.0468, 0.0387, 0.0051, 0.0047, 0.0476, 0.1068, 0.0379, 0.0054, 0.0054, 0.0064, 0.0076, 0.0502, 0.1001, 0.0287, 0.0336, 0.0, 0.0, 0.003, 0.0314, 0.0764, 0.0], "hi": [0.2757, 0.2734, 0.3219, 0.3047, 0.4001, 0.2892, 0.269, 0.2501, 0.2506, 0.2344, 0.2723, 0.3596, 0.2663, 0.2333, 0.2198, 0.2181, 0.2294, 0.2523, 0.3099, 0.2391, 0.2833, 0.2266, 0.239, 0.2258, 0.2534, 0.3292, 0.2225, 0.2213, 0.2557, 0.2431, 0.3428, 0.3424, 0.379, 0.2508, 0.2466, 0.2471, 0.2566, 0.2492, 0.33, 0.394, 0.2363, 0.2544, 0.2552, 0.261, 0.2654, 0.2653, 0.3185, 0.2161, 0.2128, 0.2098, 0.2049, 0.219, 0.3098, 0.3438, 0.1936, 0.211, 0.1827, 0.1813, 0.2026, 0.3084, 0.3418, 0.1862, 0.2109, 0.205, 0.3394, 0.2572, 0.3021, 0.3864, 0.2293, 0.2206, 0.2115, 0.2002, 0.1911, 0.2026, 0.3041, 0.1635, 0.1778, 0.1786, 0.1774, 0.2043, 0.2099, 0.3127, 0.1794, 0.2082, 0.2095, 0.22, 0.2089, 0.3115, 0.382, 0.219, 0.2176, 0.217, 0.2246, 0.2155, 0.2913, 0.3463, 0.2158, 0.2044, 0.204, 0.226, 0.2274, 0.2281, 0.3308, 0.2062, 0.2022, 0.2799, 0.2907, 0.3095, 0.3451, 0.4066, 0.2034, 0.2032, 0.1986, 0.1977, 0.1986, 0.2909, 0.3434, 0.2143, 0.2094, 0.2001, 0.208, 0.2546, 0.3545, 0.3903, 0.266, 0.2113, 0.2063, 0.2179, 0.2308, 0.3012, 0.3754, 0.2652, 0.2935, 0.2758, 0.2214, 0.22, 0.3466, 0.3942, 0.3076, 0.2481, 0.237, 0.2321, 0.2347, 0.3067, 0.4059, 0.3537, 0.3191, 0.2324, 0.2331, 0.2514, 0.3168, 0.4091, 0.2529]}, "cob_EOL": 88.2, "imp_UFV": [["carga_residual_sin_min_frac", 24.5], ["anom_carga_sem_mmgd_mwh", 11.1], ["vento_ne_ms", 7.3], ["irradiancia_wm2", 6.9], ["sen_2ano", 6.2], ["fc_mmgd", 6.0], ["carga_ref_365_mwh", 5.3], ["cos_ano", 5.2], ["ear_se_pct_lag2", 5.1], ["sen_ano", 4.7], ["domingo", 4.5], ["ear_pct_lag2", 4.4], ["cos_2ano", 2.7], ["teto_export_mw_lag2", 2.4], ["sabado", 1.0], ["cap_eol_mw", 0.9], ["gd_ufv_cap_mw", 0.7], ["cap_ufv_mw", 0.6], ["frac_pop_feriado_estadual", 0.3], ["interlig_total_mva", 0.1], ["feriado_em_dia_util", 0.0], ["ponto_facultativo", 0.0], ["ponte", 0.0]], "serie_UFV": {"d": ["2026-04-01", "2026-04-02", "2026-04-03", "2026-04-04", "2026-04-05", "2026-04-06", "2026-04-07", "2026-04-08", "2026-04-09", "2026-04-10", "2026-04-11", "2026-04-12", "2026-04-13", "2026-04-14", "2026-04-15", "2026-04-16", "2026-04-17", "2026-04-18", "2026-04-19", "2026-04-20", "2026-04-21", "2026-04-22", "2026-04-23", "2026-04-24", "2026-04-25", "2026-04-26", "2026-04-27", "2026-04-28", "2026-04-29", "2026-04-30", "2026-05-01", "2026-05-02", "2026-05-03", "2026-05-04", "2026-05-05", "2026-05-06", "2026-05-07", "2026-05-08", "2026-05-09", "2026-05-10", "2026-05-11", "2026-05-12", "2026-05-13", "2026-05-14", "2026-05-15", "2026-05-16", "2026-05-17", "2026-05-18", "2026-05-19", "2026-05-20", "2026-05-21", "2026-05-22", "2026-05-23", "2026-05-24", "2026-05-25", "2026-05-26", "2026-05-27", "2026-05-28", "2026-05-29", "2026-05-30", "2026-05-31", "2026-06-01", "2026-06-02", "2026-06-03", "2026-06-04", "2026-06-05", "2026-06-06", "2026-06-07", "2026-06-08", "2026-06-09", "2026-06-10", "2026-06-11", "2026-06-12", "2026-06-13", "2026-06-14", "2026-06-15", "2026-06-16", "2026-06-17", "2026-06-18", "2026-06-19", "2026-06-20", "2026-06-21", "2026-06-22", "2026-06-23", "2026-06-24", "2026-06-25", "2026-06-26", "2026-06-27", "2026-06-28", "2026-06-29", "2026-06-30", "2026-07-01", "2026-07-02", "2026-07-03", "2026-07-04", "2026-07-05", "2026-07-06", "2026-07-07", "2026-07-08", "2026-07-09", "2026-07-10", "2026-07-11", "2026-07-12", "2026-07-13", "2026-07-14", "2026-07-15", "2026-07-16", "2026-07-17", "2026-07-18", "2026-07-19", "2026-07-20", "2026-07-21", "2026-07-22", "2026-07-23", "2026-07-24", "2026-07-25", "2026-07-26", "2026-07-27", "2026-07-28", "2026-07-29", "2026-07-30", "2026-07-31", "2026-08-01", "2026-08-02", "2026-08-03", "2026-08-04", "2026-08-05", "2026-08-06", "2026-08-07", "2026-08-08", "2026-08-09", "2026-08-10", "2026-08-11", "2026-08-12", "2026-08-13", "2026-08-14", "2026-08-15", "2026-08-16", "2026-08-17", "2026-08-18", "2026-08-19", "2026-08-20", "2026-08-21", "2026-08-22", "2026-08-23", "2026-08-24", "2026-08-25", "2026-08-26", "2026-08-27", "2026-08-28", "2026-08-29", "2026-08-30", "2026-08-31"], "y": [0.0804, 0.1375, 0.6652, 0.3309, 0.4181, 0.0594, 0.2387, 0.1584, 0.081, 0.0, 0.3571, 0.491, 0.1691, 0.2452, 0.1673, 0.2381, 0.1099, 0.1412, 0.3936, 0.1665, 0.3431, 0.1444, 0.3748, 0.1524, 0.2399, 0.5189, 0.083, 0.2504, 0.2295, 0.2697, 0.471, 0.4806, 0.7112, 0.3648, 0.3989, 0.3853, 0.2622, 0.1875, 0.2473, 0.2814, 0.2166, 0.3521, 0.4197, 0.1818, 0.0, 0.1657, 0.3139, 0.1345, 0.0, 0.1179, 0.1631, 0.098, 0.216, 0.4488, 0.2312, 0.3044, 0.193, 0.2236, 0.1916, 0.2939, 0.5489, 0.1851, 0.1909, 0.3043, 0.4153, 0.4207, 0.5285, 0.5163, 0.157, 0.0899, 0.0, 0.0, 0.0, 0.0, 0.2463, 0.0, 0.0, 0.0234, 0.2409, 0.0795, 0.0591, 0.5074, 0.1082, 0.0, 0.0, 0.0, 0.0, 0.2499, 0.4764, 0.3595, 0.2625, 0.2351, 0.2957, 0.203, 0.3092, 0.4527, 0.1002, 0.1818, 0.1931, 0.278, 0.1308, 0.3107, 0.4897, 0.0593, 0.1215, 0.2831, 0.3182, 0.376, 0.4402, 0.7359, 0.185, 0.136, 0.1163, 0.1631, 0.0944, 0.3632, 0.6421, 0.2528, 0.2846, 0.1831, 0.1226, 0.3169, 0.585, 0.7258, 0.2343, 0.1551, 0.1593, 0.1483, 0.0, 0.2002, 0.61, 0.2157, 0.0, 0.2032, 0.1303, 0.1278, 0.5053, 0.6167, 0.3548, 0.2749, 0.0901, 0.2006, 0.234, 0.5318, 0.7234, 0.2527, 0.2245, 0.1004, 0.1228, 0.0965, 0.345, 0.4369, 0.1774], "q50": [0.2447, 0.2282, 0.4071, 0.392, 0.5637, 0.3507, 0.32, 0.2574, 0.236, 0.1905, 0.3376, 0.5351, 0.2863, 0.2274, 0.1992, 0.2272, 0.2202, 0.3082, 0.5287, 0.2484, 0.4598, 0.2778, 0.2745, 0.252, 0.2445, 0.5081, 0.1918, 0.2499, 0.26, 0.3016, 0.4433, 0.4745, 0.5333, 0.339, 0.3446, 0.3204, 0.2567, 0.2527, 0.4686, 0.5663, 0.2285, 0.3268, 0.3131, 0.285, 0.3138, 0.3472, 0.5109, 0.279, 0.2067, 0.2837, 0.2853, 0.2905, 0.4457, 0.5797, 0.1777, 0.305, 0.2099, 0.2045, 0.3138, 0.436, 0.5838, 0.2379, 0.2745, 0.2863, 0.4212, 0.3662, 0.4399, 0.5653, 0.3, 0.2921, 0.3019, 0.2819, 0.1871, 0.2783, 0.5719, 0.2105, 0.1968, 0.2007, 0.296, 0.3231, 0.3224, 0.5755, 0.2302, 0.295, 0.3109, 0.2427, 0.266, 0.4243, 0.5746, 0.2775, 0.2424, 0.295, 0.2068, 0.171, 0.4232, 0.5576, 0.2774, 0.2391, 0.1751, 0.2174, 0.2095, 0.317, 0.5718, 0.1801, 0.1761, 0.3151, 0.3542, 0.3574, 0.4852, 0.6216, 0.2778, 0.2223, 0.2354, 0.2301, 0.2458, 0.4532, 0.5597, 0.2499, 0.2042, 0.2044, 0.2373, 0.3362, 0.463, 0.6151, 0.3325, 0.2604, 0.2087, 0.1992, 0.2112, 0.417, 0.5617, 0.2789, 0.3464, 0.3107, 0.1917, 0.1924, 0.4602, 0.6135, 0.3331, 0.2423, 0.235, 0.1873, 0.18, 0.4552, 0.6036, 0.3605, 0.3589, 0.2005, 0.2485, 0.2892, 0.3859, 0.6281, 0.2534], "lo": [0.0389, 0.0138, 0.1327, 0.0948, 0.2652, 0.0393, 0.0263, 0.0127, 0.0158, 0.036, 0.0978, 0.2177, 0.057, 0.0125, 0.017, 0.0504, 0.0073, 0.0242, 0.1936, 0.0136, 0.1025, 0.0177, 0.0196, 0.0146, 0.0584, 0.2456, 0.0045, 0.0133, 0.0073, 0.0131, 0.1286, 0.1259, 0.1408, 0.0691, 0.0198, 0.0154, 0.0247, 0.0038, 0.181, 0.205, 0.0, 0.0054, 0.001, 0.0, 0.0104, 0.073, 0.1858, 0.009, 0.0041, 0.0024, 0.0, 0.0, 0.1013, 0.1975, 0.0, 0.0, 0.0402, 0.0363, 0.0, 0.1244, 0.199, 0.0, 0.0, 0.0, 0.1158, 0.067, 0.1639, 0.2144, 0.0908, 0.0686, 0.0334, 0.0177, 0.0, 0.0176, 0.1912, 0.0062, 0.0015, 0.0426, 0.0, 0.0, 0.0549, 0.2214, 0.0, 0.0, 0.0, 0.0164, 0.032, 0.1637, 0.1994, 0.0579, 0.0226, 0.0886, 0.0, 0.0, 0.1521, 0.2013, 0.027, 0.0, 0.0, 0.0031, 0.0054, 0.0904, 0.2108, 0.0, 0.0, 0.0636, 0.0912, 0.092, 0.2183, 0.2266, 0.0312, 0.0056, 0.0, 0.0117, 0.02, 0.1793, 0.2178, 0.0234, 0.0249, 0.0256, 0.0148, 0.0882, 0.1696, 0.2009, 0.1312, 0.0577, 0.0205, 0.0407, 0.0287, 0.1885, 0.2645, 0.1353, 0.1444, 0.1393, 0.0372, 0.0276, 0.1577, 0.2326, 0.1132, 0.0464, 0.0472, 0.0424, 0.0487, 0.1807, 0.2291, 0.1095, 0.1127, 0.0492, 0.0473, 0.0547, 0.1696, 0.2747, 0.0731], "hi": [0.5956, 0.5789, 0.7645, 0.7834, 1.0, 0.6714, 0.6511, 0.5867, 0.5253, 0.4107, 0.6829, 0.9576, 0.5915, 0.5317, 0.5308, 0.4354, 0.5304, 0.6633, 0.8728, 0.5686, 0.7716, 0.5517, 0.5546, 0.5482, 0.5988, 0.8902, 0.504, 0.5232, 0.5373, 0.5733, 0.8213, 0.8142, 0.9366, 0.6049, 0.638, 0.6337, 0.5616, 0.5538, 0.8189, 0.9419, 0.5153, 0.5676, 0.5811, 0.5731, 0.5533, 0.6095, 0.8822, 0.5278, 0.501, 0.5468, 0.5068, 0.5253, 0.7649, 0.8792, 0.4723, 0.5368, 0.4111, 0.3827, 0.5303, 0.7318, 0.8945, 0.4994, 0.529, 0.5292, 0.7148, 0.7011, 0.7352, 0.8939, 0.5458, 0.5484, 0.5204, 0.4831, 0.4407, 0.5839, 0.8824, 0.4538, 0.4657, 0.3764, 0.5176, 0.5347, 0.5575, 0.8855, 0.4584, 0.5025, 0.5297, 0.48, 0.4626, 0.6819, 0.8482, 0.4992, 0.4598, 0.4894, 0.3942, 0.3792, 0.6345, 0.8159, 0.3983, 0.3827, 0.3487, 0.3886, 0.3762, 0.481, 0.8133, 0.3582, 0.3541, 0.5482, 0.5492, 0.5491, 0.6388, 0.7758, 0.399, 0.3701, 0.3559, 0.3708, 0.3827, 0.6088, 0.7613, 0.3893, 0.3448, 0.3444, 0.368, 0.5065, 0.6207, 0.753, 0.4723, 0.4084, 0.3604, 0.3592, 0.3523, 0.5576, 0.7741, 0.4026, 0.5746, 0.5073, 0.3665, 0.3657, 0.6664, 0.7978, 0.6072, 0.3898, 0.4039, 0.3997, 0.3711, 0.6791, 0.8294, 0.635, 0.6009, 0.4075, 0.4129, 0.4342, 0.6438, 0.8412, 0.4398]}, "cob_UFV": 91.5};
+
+const NOMES = {
+  carga_residual_sin_min_frac: 'Carga residual do SIN (H1)',
+  anom_carga_sem_mmgd_mwh: 'Anomalia da carga programada',
+  teto_export_mw_lag2: 'Teto de exportação (D−2)',
+  vento_ms: 'Vento medido (D−2)',
+  vento_ne_ms: 'Vento NE (D−2)',
+  irradiancia_wm2: 'Irradiância (D−2)',
+  fc_mmgd: 'FC dos telhados (D−2)',
+  cap_eol_mw: 'Capacidade eólica',
+  cap_ufv_mw: 'Capacidade solar',
+  gd_ufv_cap_mw: 'Capacidade dos telhados',
+  interlig_total_mva: 'Interligação',
+  carga_ref_365_mwh: 'Carga média 365 dias',
+  ear_pct_lag2: 'Reservatório do subsistema (D−2)',
+  ear_se_pct_lag2: 'Reservatório do SE (D−2)',
+  sen_ano: 'Harmônico anual (sen)', cos_ano: 'Harmônico anual (cos)',
+  sen_2ano: 'Harmônico semestral (sen)', cos_2ano: 'Harmônico semestral (cos)',
+  sabado: 'Sábado', domingo: 'Domingo', feriado_em_dia_util: 'Feriado em dia útil',
+  ponto_facultativo: 'Ponto facultativo', ponte: 'Ponte', frac_pop_feriado_estadual: 'Feriado estadual (fração da população)'
+};
+
+const tok = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const pct = (v, d = 1) => v.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d }) + '%';
+const num = (v, d = 4) => v.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const charts = {};
+let impSerie = 'EOL', serSerie = 'EOL';
+
+function base() {
+  Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+  Chart.defaults.font.size = 12.5;
+  Chart.defaults.color = tok('--ink-2');
+  Chart.defaults.borderColor = tok('--grid');
+}
+function eixos(extra = {}) {
+  return {
+    grid: { color: tok('--grid'), drawTicks: false },
+    border: { color: tok('--axis') },
+    ticks: { color: tok('--muted'), padding: 6 },
+    ...extra
+  };
+}
+function tooltip() {
+  return {
+    backgroundColor: tok('--card'), titleColor: tok('--ink'), bodyColor: tok('--ink-2'),
+    borderColor: tok('--border'), borderWidth: 1, padding: 10, boxPadding: 4, usePointStyle: true
+  };
+}
+function tabela(el, cab, linhas) {
+  el.innerHTML = '<table><thead><tr>' + cab.map(c => '<th>' + c + '</th>').join('') + '</tr></thead><tbody>' +
+    linhas.map(l => '<tr>' + l.map(c => '<td>' + c + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
+}
+
+function chRegime() {
+  const meses = Object.keys(DADOS.zeros_EOL);
+  const ufv = meses.map(m => (m in DADOS.zeros_UFV ? DADOS.zeros_UFV[m] : null));
+  const rot = meses.map(m => { const [a, mm] = m.split('-'); return ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][+mm - 1] + '/' + a.slice(2); });
+  charts.regime = new Chart(document.getElementById('chRegime'), {
+    type: 'line',
+    data: { labels: rot, datasets: [
+      { label: 'Eólica NE', data: meses.map(m => DADOS.zeros_EOL[m]), borderColor: tok('--series-1'), backgroundColor: tok('--series-1'), borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, pointHitRadius: 8, tension: 0.25 },
+      { label: 'Solar NE', data: ufv, borderColor: tok('--series-2'), backgroundColor: tok('--series-2'), borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, pointHitRadius: 8, tension: 0.25, spanGaps: false }
+    ] },
+    options: {
+      responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { position: 'top', align: 'start', labels: { usePointStyle: true, pointStyle: 'line', color: tok('--ink-2') } },
+        tooltip: { ...tooltip(), callbacks: { label: c => c.raw == null ? null : ` ${c.dataset.label}: ${pct(c.raw)} dos dias sem corte` } } },
+      scales: { x: eixos({ ticks: { color: tok('--muted'), maxRotation: 0, autoSkip: true, maxTicksLimit: 10 } }),
+                y: eixos({ min: 0, max: 100, ticks: { color: tok('--muted'), callback: v => v + '%', stepSize: 25 } }) }
+    }
+  });
+  tabela(document.getElementById('tbRegime'), ['Mês', 'Eólica NE: dias sem corte', 'Solar NE: dias sem corte'],
+    meses.map((m, i) => [rot[i], pct(DADOS.zeros_EOL[m]), ufv[i] == null ? '—' : pct(ufv[i])]));
+}
+
+function chImp() {
+  const lista = DADOS['imp_' + impSerie].slice(0, 12);
+  const cores = lista.map(([n]) => n === 'carga_residual_sin_min_frac' ? tok('--series-1') : tok('--neutral-bar'));
+  if (charts.imp) charts.imp.destroy();
+  charts.imp = new Chart(document.getElementById('chImp'), {
+    type: 'bar',
+    data: { labels: lista.map(([n]) => NOMES[n] || n), datasets: [{ data: lista.map(([, v]) => v), backgroundColor: cores, borderRadius: 4, borderSkipped: 'start', barPercentage: 0.72, categoryPercentage: 0.9 }] },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { ...tooltip(), callbacks: { label: c => ` ${pct(c.raw)} do ganho total` } } },
+      scales: { x: eixos({ min: 0, ticks: { color: tok('--muted'), callback: v => v + '%' } }), y: eixos({ grid: { display: false }, ticks: { color: tok('--ink-2') } }) }
+    }
+  });
+  tabela(document.getElementById('tbImp'), ['Feature', 'Ganho (%)'], DADOS['imp_' + impSerie].map(([n, v]) => [NOMES[n] || n, pct(v)]));
+}
+
+function chSerie() {
+  const s = DADOS['serie_' + serSerie];
+  const lab = s.d.map(d => d.slice(8) + '/' + d.slice(5, 7));
+  if (charts.serie) charts.serie.destroy();
+  charts.serie = new Chart(document.getElementById('chSerie'), {
+    type: 'line',
+    data: { labels: lab, datasets: [
+      { label: 'Limite superior (90%)', data: s.hi.map(v => v * 100), borderColor: 'transparent', backgroundColor: tok('--series-1-soft'), pointRadius: 0, fill: '+1', order: 3 },
+      { label: 'Limite inferior (90%)', data: s.lo.map(v => v * 100), borderColor: 'transparent', pointRadius: 0, fill: false, order: 3 },
+      { label: 'Mediana prevista', data: s.q50.map(v => v * 100), borderColor: tok('--series-1'), borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, pointHitRadius: 8, fill: false, order: 2 },
+      { label: 'Corte real', data: s.y.map(v => v * 100), showLine: false, pointRadius: 2.5, pointHoverRadius: 5, pointHitRadius: 8, pointBackgroundColor: tok('--ink'), pointBorderColor: tok('--surface'), pointBorderWidth: 1, order: 1 }
+    ] },
+    options: {
+      responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { position: 'top', align: 'start', labels: { usePointStyle: true, color: tok('--ink-2'), filter: i => i.text !== 'Limite inferior (90%)', generateLabels: ch => Chart.defaults.plugins.legend.labels.generateLabels(ch).map(l => l.text === 'Limite superior (90%)' ? { ...l, text: 'Faixa de 90%', fillStyle: tok('--series-1-soft'), strokeStyle: tok('--series-1-soft'), pointStyle: 'rect' } : l) } },
+        tooltip: { ...tooltip(), callbacks: { label: c => ` ${c.dataset.label}: ${pct(c.raw)}` } }
+      },
+      scales: { x: eixos({ ticks: { color: tok('--muted'), maxRotation: 0, autoSkip: true, maxTicksLimit: 10 } }),
+                y: eixos({ min: 0, ticks: { color: tok('--muted'), callback: v => v + '%' }, title: { display: true, text: 'taxa de corte ENE', color: tok('--muted') } }) }
+    }
+  });
+  const dentro = s.y.filter((v, i) => v >= s.lo[i] && v <= s.hi[i]).length;
+  document.getElementById('srcSerie').textContent = `Fonte: prob_wf_aci_H1 (walk-forward oficial da v2.0). Neste trecho (${s.d.length} dias), o corte real caiu dentro da faixa em ${pct(100 * dentro / s.d.length)} dos dias.`;
+}
+
+function chBarras(id, chave, titulo) {
+  const v = { MAE: { base: [0.0713, 0.1207], v2: [0.0590, 0.1093] }, W: { base: [0.2693, 0.5512], v2: [0.2484, 0.5080] } }[chave];
+  charts[id] = new Chart(document.getElementById(id), {
+    type: 'bar',
+    data: { labels: ['Eólica NE', 'Solar NE'], datasets: [
+      { label: 'Baseline', data: v.base, backgroundColor: tok('--neutral-bar'), borderRadius: 4, borderSkipped: 'start' },
+      { label: 'v2.0 (H0 + H1)', data: v.v2, backgroundColor: tok('--series-1'), borderRadius: 4, borderSkipped: 'start' }
+    ] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'top', align: 'start', labels: { usePointStyle: true, pointStyle: 'rectRounded', color: tok('--ink-2') } },
+        tooltip: { ...tooltip(), callbacks: { label: c => ` ${c.dataset.label}: ${num(c.raw)}`, afterBody: it => { const i = it[0].dataIndex; return `variação: ${pct(100 * (v.v2[i] / v.base[i] - 1))}`; } } } },
+      scales: { x: eixos({ grid: { display: false } }), y: eixos({ min: 0, title: { display: true, text: titulo, color: tok('--muted') } }) }
+    }
+  });
+}
+
+function chPlacar() {
+  const lab = ['H1 · carga residual', 'H2 · ECMWF', 'H3 · hurdle', 'H4 · decaimento'];
+  const eol = [-17.3, 1.2, 4.5, 4.3], ufv = [-9.5, -1.1, 9.3, 0.0];
+  const cor = (i, s) => i === 0 ? (s === 'e' ? tok('--series-1') : tok('--series-1')) : tok('--neutral-bar');
+  charts.placar = new Chart(document.getElementById('chPlacar'), {
+    type: 'bar',
+    data: { labels: lab, datasets: [
+      { label: 'Eólica NE', data: eol, backgroundColor: eol.map((_, i) => cor(i, 'e')), borderRadius: 4, borderSkipped: false },
+      { label: 'Solar NE', data: ufv, backgroundColor: ufv.map((_, i) => i === 0 ? tok('--series-1-soft') : tok('--grid')), borderColor: ufv.map((_, i) => i === 0 ? tok('--series-1') : tok('--neutral-bar')), borderWidth: 1.5, borderRadius: 4, borderSkipped: false }
+    ] },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'top', align: 'start', labels: { color: tok('--ink-2'), generateLabels: () => [
+          { text: 'Eólica NE (barra cheia)', fillStyle: tok('--neutral-bar'), strokeStyle: tok('--neutral-bar'), lineWidth: 0, fontColor: tok('--ink-2') },
+          { text: 'Solar NE (barra contornada)', fillStyle: tok('--grid'), strokeStyle: tok('--neutral-bar'), lineWidth: 1.5, fontColor: tok('--ink-2') } ] } },
+        tooltip: { ...tooltip(), callbacks: { label: c => ` ${c.dataset.label}: ${c.raw > 0 ? '+' : ''}${pct(c.raw)}` } } },
+      scales: { x: eixos({ suggestedMin: -20, suggestedMax: 12, ticks: { color: tok('--muted'), callback: v => (v > 0 ? '+' : '') + v + '%' }, grid: { color: c => c.tick.value === 0 ? tok('--axis') : tok('--grid'), lineWidth: c => c.tick.value === 0 ? 1.5 : 1 } }),
+                y: eixos({ grid: { display: false }, ticks: { color: tok('--ink-2') } }) }
+    }
+  });
+}
+
+function desenhar() {
+  Object.values(charts).forEach(c => c.destroy());
+  for (const k in charts) delete charts[k];
+  base();
+  chRegime(); chImp(); chSerie(); chBarras('chMae', 'MAE', 'MAE ponderado'); chBarras('chWink', 'W', 'Winkler 90%'); chPlacar();
+}
+
+document.querySelectorAll('[data-imp]').forEach(b => b.addEventListener('click', () => {
+  impSerie = b.dataset.imp;
+  document.querySelectorAll('[data-imp]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  chImp();
+}));
+document.querySelectorAll('[data-ser]').forEach(b => b.addEventListener('click', () => {
+  serSerie = b.dataset.ser;
+  document.querySelectorAll('[data-ser]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  chSerie();
+}));
+document.getElementById('themeBtn').addEventListener('click', () => {
+  const r = document.documentElement;
+  const escuro = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  r.dataset.theme = escuro ? 'light' : 'dark';
+  try { localStorage.setItem('tema-ene', r.dataset.theme); } catch (e) {}
+  desenhar();
+});
+try { const t = localStorage.getItem('tema-ene'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', desenhar);
+if (window.Chart) desenhar();
+else document.querySelectorAll('canvas').forEach(c => { c.parentElement.innerHTML = '<p class="chart-src">Os gráficos precisam de conexão com a internet (Chart.js via CDN). Os dados estão nas tabelas.</p>'; });
+</script>
+</body>
+</html>

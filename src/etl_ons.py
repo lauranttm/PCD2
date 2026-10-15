@@ -31,6 +31,7 @@ import argparse
 import csv
 import hashlib
 import logging
+import os
 import re
 import sys
 import time
@@ -39,18 +40,22 @@ from dataclasses import dataclass, asdict
 from datetime import datetime, timezone
 from pathlib import Path
 
+import pandas as pd
 import pyarrow.parquet as pq
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
+from comum import FIM_JANELA
+
 ROOT = Path(__file__).resolve().parents[1]
-RAW = ROOT / "data_raw"
+RAW = Path(os.environ.get("PCD2_RAW", ROOT / "data_raw"))  # produção: diretório próprio
 LOG_DIR = RAW / "_logs"
 MANIFEST = RAW / "_manifest.csv"
 CKAN = "https://dados.ons.org.br/api/3/action/package_show?id={}"
 
-INICIO, FIM = (2021, 10), (2026, 9)  # janela do projeto (inclusiva)
+_ULT = FIM_JANELA - pd.Timedelta(days=1)
+INICIO, FIM = (2021, 10), (_ULT.year, _ULT.month)  # janela do projeto (inclusiva); acompanha comum.FIM_JANELA
 
 # dataset CKAN -> pasta de destino. A pasta da FV reaproveita o diretório já existente.
 DATASETS = {
@@ -264,10 +269,11 @@ def main() -> int:
     ap.add_argument("--datasets", default=",".join(DATASETS))
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--no-wayback", action="store_true")
+    ap.add_argument("--desde", help="AAAA-MM: só revalida arquivos desse mês em diante (atualização diária)")
     args = ap.parse_args()
 
     logpath = setup_logging()
-    log.info("janela %s–%s | log em %s", INICIO, FIM, logpath.relative_to(ROOT))
+    log.info("janela %s–%s | log em %s", INICIO, FIM, logpath)  # RAW pode ficar fora do repositório (produção)
     sess = make_session()
 
     alvos: list[Alvo] = []
@@ -278,6 +284,17 @@ def main() -> int:
             alvos += a
         except Exception as e:  # noqa: BLE001
             log.error("CKAN falhou para %s: %s", ds, e)
+
+    if args.desde:
+        ano0, mes0 = map(int, args.desde.split("-"))
+
+        def recente(a: Alvo) -> bool:
+            p = periodo(Path(a.url).name)
+            if p is None:  # dicionários e bases de arquivo único (capacidade-geracao)
+                return True
+            return p[0] > ano0 or (p[0] == ano0 and (p[1] is None or p[1] >= mes0))
+        alvos = [a for a in alvos if recente(a)]
+        log.info("--desde %s: %d arquivos a revalidar", args.desde, len(alvos))
 
     t0 = time.time()
     regs = []

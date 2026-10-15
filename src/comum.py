@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import glob
 import logging
+import os
 import sys
 from collections.abc import Iterable
 from datetime import datetime
@@ -20,8 +21,9 @@ import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
 ROOT: Final = Path(__file__).resolve().parents[1]
-RAW: Final = ROOT / "data_raw"
-CLEAN: Final = ROOT / "data_clean"
+# A produção usa diretórios próprios (PCD2_RAW, PCD2_CLEAN) e nunca toca no retrato de dados do backtest.
+RAW: Final = Path(os.environ.get("PCD2_RAW", ROOT / "data_raw"))
+CLEAN: Final = Path(os.environ.get("PCD2_CLEAN", ROOT / "data_clean"))
 EDA: Final = CLEAN / "eda"
 LOGS: Final = RAW / "_logs"
 FIG: Final = ROOT / "insights" / "figuras"
@@ -30,8 +32,10 @@ INI_JANELA: Final = pd.Timestamp("2021-10-01")
 # Aquecimento (burn-in) de 12 meses para janelas móveis passadas (carga_ref_365, anomalias 28 d,
 # EAR d−1): sem ele, os primeiros 176 dias da janela ficavam NaN e eram descartados (sabatina 2).
 INI_BURNIN: Final = pd.Timestamp("2020-10-01")
-FIM_JANELA: Final = pd.Timestamp("2026-10-01")  # exclusivo
-FIM_BENCH: Final = pd.Timestamp("2026-09-01")   # benchmark Volt: out/21–ago/26
+# Na produção, a janela avança todo dia (PCD2_FIM_JANELA = D + 1, PCD2_FIM_BENCH = D + 1); sem as variáveis,
+# valem os valores do backtest e todos os resultados do vault continuam reprodutíveis.
+FIM_JANELA: Final = pd.Timestamp(os.environ.get("PCD2_FIM_JANELA", "2026-10-01"))  # exclusivo
+FIM_BENCH: Final = pd.Timestamp(os.environ.get("PCD2_FIM_BENCH", "2026-09-01"))   # benchmark Volt: out/21–ago/26
 SUBS: Final = ("N", "NE", "S", "SE")
 
 PASTA_FV: Final = "Dados_Restricao_Operação_ConstrainedOff_Usinas_Fotovoltaicas"

@@ -66,12 +66,22 @@ def cols(fonte: str) -> tuple[list[str], list[str], list[str]]:
 
 # =========================================================================== estágio linear (grade estendida)
 
+class RidgePadronizada:
+    """Ridge sobre X padronizado. Classe (não lambda) para o modelo poder ser serializado na produção."""
+
+    def __init__(self, sc: StandardScaler, m: Ridge):
+        self.sc, self.m = sc, m
+
+    def __call__(self, Xn: pd.DataFrame) -> np.ndarray:
+        return self.m.predict(self.sc.transform(Xn))
+
+
 def ridge_ext(X: pd.DataFrame, y: pd.Series, w: pd.Series, alpha_fixo: float | None = None):
     sc = StandardScaler().fit(X)
     Z = sc.transform(X)
     if alpha_fixo is not None:
         m = Ridge(alpha=alpha_fixo).fit(Z, y, sample_weight=w)
-        return (lambda Xn: m.predict(sc.transform(Xn))), alpha_fixo
+        return RidgePadronizada(sc, m), alpha_fixo
     tss, melhor, a_best = TimeSeriesSplit(4), np.inf, ALPHAS_EST[-1]
     for a in ALPHAS_EST:
         e = [np.average(np.abs(y.iloc[v] - Ridge(alpha=a).fit(Z[t], y.iloc[t], sample_weight=w.iloc[t]).predict(Z[v])),
@@ -79,7 +89,7 @@ def ridge_ext(X: pd.DataFrame, y: pd.Series, w: pd.Series, alpha_fixo: float | N
         if np.mean(e) < melhor:
             melhor, a_best = np.mean(e), a
     m = Ridge(alpha=a_best).fit(Z, y, sample_weight=w)
-    return (lambda Xn: m.predict(sc.transform(Xn))), a_best
+    return RidgePadronizada(sc, m), a_best
 
 
 # =========================================================================== quantis + CQR
@@ -90,12 +100,19 @@ def ajustar_quantis(tr: pd.DataFrame, s1: list[str], s2: list[str], alpha_fixo: 
     f1, a = ridge_ext(tr[s1], y, w, alpha_fixo)
     b = f1(tr[s1])
     mods = {t: lgb.train(dict(LGBQ, alpha=t), lgb.Dataset(tr[s2], y, weight=w, init_score=b), N_ROUNDS) for t in TAUS}
+    return PrevisorQuantis(f1, mods, list(s1), list(s2)), a
 
-    def prever(X: pd.DataFrame) -> np.ndarray:
-        off = f1(X[s1])
-        Q = np.column_stack([mods[t].predict(X[s2], raw_score=True) + off for t in TAUS])
+
+class PrevisorQuantis:
+    """Estágio 1 + LightGBM quantílico. Classe (não closure) para o modelo poder ser serializado."""
+
+    def __init__(self, f1: RidgePadronizada, mods: dict, s1: list[str], s2: list[str]):
+        self.f1, self.mods, self.s1, self.s2 = f1, mods, s1, s2
+
+    def __call__(self, X: pd.DataFrame) -> np.ndarray:
+        off = self.f1(X[self.s1])
+        Q = np.column_stack([self.mods[t].predict(X[self.s2], raw_score=True) + off for t in TAUS])
         return np.clip(np.sort(Q, axis=1), 0, 1)  # sort: remove cruzamento de quantis
-    return prever, a
 
 
 def cqr(tr: pd.DataFrame, s1, s2, ajuste=None):
@@ -259,8 +276,9 @@ def ood(d, fonte, sub, corte) -> tuple[list[dict], list[pd.DataFrame]]:
     return res, mensais
 
 
-def walk_forward_aci(d, fonte, sub, gamma: float = 0.005, extra: tuple[str, ...] = (), tag: str = "", ajuste=None) -> dict:
-    """Ex-ante estrito (clima e EAR de D−2, carga programada no lugar da anomalia observada) + CQR + ACI."""
+def preparar_exante(d: pd.DataFrame, fonte: str, extra: tuple[str, ...] = ()) -> tuple[pd.DataFrame, list[str], list[str]]:
+    """Conjunto de informação de D−1 (usado igual no walk-forward e na produção): clima e EAR de D−2 e anomalia
+    da carga PROGRAMADA no lugar da observada. Remove linhas com feature-base ausente; as `extra` podem ser NaN."""
     d = d.copy()
     s1, s2, curto = cols(fonte)
     # EAR de D−1 ainda não está apurado na programação de D feita em D−1 → usa D−2 (correção da sabatina causal)
@@ -268,12 +286,17 @@ def walk_forward_aci(d, fonte, sub, gamma: float = 0.005, extra: tuple[str, ...]
     for c in ("vento_ms", "irradiancia_wm2", "vento_ne_ms", "fc_mmgd"):
         if c in d:
             d[c] = d.set_index("data")[c].reindex(d.data - pd.Timedelta(days=2)).to_numpy()
-    base28 = d.carga_sem_mmgd_mwh.shift(1).rolling(28, min_periods=21).mean() if "carga_sem_mmgd_mwh" in d else None
     if "anom_carga_sem_mmgd_mwh" in d and "carga_prog_mwh" in d:
         # a anomalia observada é substituída pela anomalia da carga PROGRAMADA (conhecida em D−1)
         d["anom_carga_sem_mmgd_mwh"] = d.carga_prog_mwh / d.carga_prog_mwh.shift(7).rolling(28, min_periods=21).mean() - 1
     d = d.dropna(subset=s2).reset_index(drop=True)
     s2 = s2 + list(extra)  # features de hipótese: podem ter NaN (só no GBM); não entram no dropna
+    return d, s1, s2
+
+
+def walk_forward_aci(d, fonte, sub, gamma: float = 0.005, extra: tuple[str, ...] = (), tag: str = "", ajuste=None) -> dict:
+    """Ex-ante estrito (clima e EAR de D−2, carga programada no lugar da anomalia observada) + CQR + ACI."""
+    d, s1, s2 = preparar_exante(d, fonte, extra)
     alvo_alpha, alpha_t = 0.10, 0.10
     registros = []
     inicio = d.data.min() + pd.Timedelta(days=MIN_TREINO[fonte])
