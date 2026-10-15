@@ -113,3 +113,23 @@ Família: o teste K1/V de MAE de cada hipótese e de cada série (14 testes). α
 
 - Nenhuma diferença do v2.0 contra B0 ou B1 é significativa na EOL (DM p ≥ 0,22). Na UFV, o v2.0 é significativamente pior que o ONS (p < 0,001), como na H5.
 - **Decisão pré-registrada aplicada:** o critério 1 falhou na EOL → **o v2.0 perde o status de modelo oficial até a janela prospectiva decidir.** Esta decisão vale nas duas leituras (A1 inválida ou válida com emenda), porque nenhuma delas dá evidência a favor do v2.0 sobre o ONS no hold-out.
+
+## 8. Emenda do critério de paridade (15/10/2026, decidida pela usuária DEPOIS de ver os resultados da A1)
+- **Emenda:** o critério de paridade da A1 passa a ser **paridade de código** (mesmo código da tag, com os mesmos dados, já comprovada pelo `teste_producao_paridade.py`, 28/28), mais uma **tolerância de safra**: a diferença de MAE na janela de desenvolvimento entre a safra do backtest e a safra atual deve ficar abaixo de 2%. Medido: +0,8% (EOL) e +0,5% (UFV) → atendido.
+- **Rótulo obrigatório:** "A1 válida com emenda pós-resultado". Toda citação dos números da seção 7 carrega esse rótulo.
+- **Por que não é ajuste a nosso favor:** a emenda não muda a decisão pré-registrada (o v2.0 perde o status de oficial), e os resultados que ela valida são desfavoráveis ao modelo.
+- **Lição para os próximos pré-registros:** paridade é sempre de código com os mesmos dados; revisões de safra do ONS têm tolerância fixada antes.
+
+**Status após a A1:** o v2.0 deixa de ser o modelo oficial. O candidato provisório para D+1 é **"ONS calibrado (B1) + faixa conformal"** nas duas fontes, até a janela prospectiva decidir.
+
+## 9. Família prospectiva atualizada (15/10/2026, antes de abrir a janela prospectiva)
+Família por série (EOL, UFV), Holm, α = 0,05. Adversário de todas: **B1** (ONS calibrado + faixa), que passa a ser o modelo de referência.
+
+| Hipótese | Descrição | Tarefa |
+|---|---|---|
+| P1 | v2.0 + `taxa_ons` como feature (M1 da H5) | nova, motivada pela A1 |
+| P2 | H1 completa: folga sobre o mínimo hidráulico | F1 |
+| P3 | Modelo único do SIN | M4 |
+| P4 | Arquitetura sem a Ridge degenerada | M1 |
+
+m = 4 por série. A janela prospectiva começa no dia seguinte ao congelamento de cada hipótese, que será registrado aqui com data e commit.
