@@ -144,3 +144,4 @@ Skill de CRPS contra a climatologia: EOL ENE +0,181 × total +0,119; UFV ENE +0,
 
 ## 12. B2 (15/10/2026)
 Desfecho (b): a restrição prevista por motivo só existe no SINtegre (login). A proxy B0 fica justificada: na EOL, o `val_programado` coincide com o PDO final (razão mediana 0,993 em 14 dias). Pendência opcional: conta no SINtegre. Detalhes: [[B2 - Previsão oficial de ENE]].
+- **Adendo da B2 (15/10/2026):** o RDE do SINtegre foi verificado em dois dias; é qualitativo, sem restrição numérica de eólica e solar. A B2 fecha no desfecho (b) com verificação direta.

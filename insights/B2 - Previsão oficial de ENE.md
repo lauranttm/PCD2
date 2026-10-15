@@ -25,3 +25,13 @@ Criar uma conta no SINtegre e verificar se o RDE/PDO com a restrição prevista 
 
 ## Reprodução
 Comparação em `data_clean/eda/b2_programado_pdo_dessem.csv` (14 dias, EOL e UFV NE).
+
+## Adendo (15/10/2026): o RDE do SINtegre foi verificado
+A usuária criou uma conta no SINtegre (perfil não agente) e baixou dois RDE para `data_raw/sintegre/` (fora do git): 18/01/2026 (`.doc`) e 23/08/2026 (`.pdf`).
+- **O RDE não traz número de restrição prevista de eólica ou solar.** É um documento **qualitativo** de diretrizes: política de transferência entre submercados, ordem de redução de geração (hidro sem vertimento → térmica fora da ordem de mérito → hidro com vertimento → eólica/solar proporcional à disponibilidade, a mesma da NT 0022), prioridades de uso dos recursos em tempo real e tabelas de CVU das térmicas.
+- **O que ele tem de útil é um sinal categórico.** Nos dias com excedente esperado, aparece a seção "Diretrizes específicas para os períodos de carga mínima": acionamento ou não do **Plano de Gestão de Excedentes** (Tipo III) e listas de usinas hidrelétricas e térmicas passíveis de desligamento. Em 23/08/2026 a seção existe e diz "Haverá acionamento"; em 18/01/2026 a seção não existe.
+- **Horário:** o RDE de 18/01/2026 foi salvo às 20h57 de 17/01 (metadados do arquivo), ou seja, sai na noite de D−1, dentro do prazo de emissão.
+- **Histórico:** a usuária viu lacunas (setembro/2026 só tem os dias 1–5 e 26–30; julho incompleto; agosto completo). Uma série diária confiável não é viável.
+
+**Conclusão da B2:** os "valores previstos de restrição por submercado e por fonte" citados na NT 0022 ficam embutidos na geração programada do PDP, que é exatamente o `val_programado` que já usamos. Não existe, nem no SINtegre, um baseline numérico melhor que a proxy B0. **A B2 fecha no desfecho (b)**, agora com verificação direta.
+**Uso secundário:** o sinal "acionamento do Plano de Gestão de Excedentes" entra como candidato para a **M6** (dias Tipo III). Como o histórico tem lacunas, ele serve para marcar os dias, não como feature contínua.
