@@ -141,3 +141,6 @@ m = 4 por série. A janela prospectiva começa no dia seguinte ao congelamento d
 
 ## 11. Resultado da A2 (exploratória) — 15/10/2026
 Skill de CRPS contra a climatologia: EOL ENE +0,181 × total +0,119; UFV ENE +0,137 × total −1,032. **O total não vira oficial** em nenhuma fonte; o alvo só ENE continua. O total só volta como candidato se a F2 trouxer variáveis de transmissão, com novo pré-registro. Detalhes: [[A2 - Alvo total contra só ENE]].
+
+## 12. B2 (15/10/2026)
+Desfecho (b): a restrição prevista por motivo só existe no SINtegre (login). A proxy B0 fica justificada: na EOL, o `val_programado` coincide com o PDO final (razão mediana 0,993 em 14 dias). Pendência opcional: conta no SINtegre. Detalhes: [[B2 - Previsão oficial de ENE]].
