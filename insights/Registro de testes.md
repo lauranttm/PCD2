@@ -214,3 +214,6 @@ c0ceee07b699e08368f15a8608d99c40e5dadcaaded08540c0190011393216d4 f1_folga_hidro.
 
 ## 17. F2 (exploratória) — 15/10/2026
 Regra de leitura fixada antes de rodar. Resultado: **alívio real da rede** em 2025→2026 (teto de exportação do NE +16% nos mesmos meses; horas só-ENE com exportação no teto ≤ 0,6% em todos os anos). O C1 não se sustenta para esse período. Variáveis de transmissão: descarte formal para o alvo ENE. Detalhes: [[F2 - Exportação do NE e a troca de motivo]].
+
+## 18. N2 (exploratória) — 15/10/2026
+O ENE custa R$ 12–24 milhões por ano a uma carteira de 500 MW no NE (71–87% da energia cortada com o PLD no piso). Numa decisão de manutenção oportunista com aviso de um dia, o valor máximo da informação é de ~R$ 0,1 milhão por ano, e o v2.0, o ONS escalado e o calendário ficam praticamente empatados. C10 confirmado para D+1. Detalhes: [[N2 - Valor em reais]].
