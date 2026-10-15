@@ -133,3 +133,11 @@ Família por série (EOL, UFV), Holm, α = 0,05. Adversário de todas: **B1** (O
 | P4 | Arquitetura sem a Ridge degenerada | M1 |
 
 m = 4 por série. A janela prospectiva começa no dia seguinte ao congelamento de cada hipótese, que será registrado aqui com data e commit.
+
+## 10. A3 (exploratória) e esclarecimento do critério da A2 — 15/10/2026, ANTES de rodar a A2
+- **A3 concluída** ([[A3 - Troca de rótulo]]): quebra **mista**. A física domina em 2024→2025; em 2025→2026 o total fica estável e o ENE cresce às custas da CNF (substituição de 3 a 8 p.p. por semestre).
+- **Esclarecimento da regra da A2** (o texto do plano dizia "composição sem quebra", o que não faz sentido para uma soma): o alvo **total** vira o alvo oficial se o seu **skill de CRPS contra a climatologia do próprio alvo** for **igual ou maior** que o do alvo só ENE, na janela 2025-01 a 2026-08, nas duas fontes avaliadas separadamente. A A3 é contexto, não critério.
+- **Implementação da A2:** mesmo protocolo do v2.0 (preparação ex-ante, CQR + ACI, origem semanal, gap 1 d), num laço próprio que guarda todos os quantis para calcular o CRPS. Alvos: ENE (referência), ENE + CNF e total (ENE + CNF + REL). Rótulo: exploratório (janela de desenvolvimento).
+
+## 11. Resultado da A2 (exploratória) — 15/10/2026
+Skill de CRPS contra a climatologia: EOL ENE +0,181 × total +0,119; UFV ENE +0,137 × total −1,032. **O total não vira oficial** em nenhuma fonte; o alvo só ENE continua. O total só volta como candidato se a F2 trouxer variáveis de transmissão, com novo pré-registro. Detalhes: [[A2 - Alvo total contra só ENE]].
