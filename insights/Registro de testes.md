@@ -1,0 +1,115 @@
+---
+tags: [governanca, multiplicidade, pre-registro, hold-out, plano-pos-auditoria]
+data: 2026-10-15
+tarefa: G1 (plano pós-auditoria)
+---
+# Registro de testes e orçamento de α
+
+> Tarefa G1 do [plano pós-auditoria](https://claude.ai/code/artifact/c753883a-a1e1-4cd8-b9f2-42954ec53960). Resolve C3 e as perguntas 16 e 81 da [auditoria](https://claude.ai/code/artifact/f1e19191-513b-4649-92aa-c9d60e6be459).
+> **Regra:** toda hipótese nova cita aqui, ANTES de rodar, a janela em que será julgada e quanto α consome. Esta nota só cresce: linhas antigas nunca são editadas.
+
+## 1. Janelas de avaliação
+| Janela | Período | Status | Uso permitido |
+|---|---|---|---|
+| Desenvolvimento | 2021-10-01 a 2026-08-31 | **gasta** (usada por sabatinas e H1–H5) | só análises exploratórias; nenhuma decisão nova se apoia nela |
+| Hold-out único | 2026-09-01 até o último dia com alvo publicado na data da A1 | **reservada** | uma única avaliação do v2.0 congelado e dos baselines (A1, B1) |
+| Prospectiva | do congelamento de cada mudança em diante | aberta | única janela que decide hipóteses novas |
+
+## 2. Congelamento do v2.0 (G2, 15/10/2026)
+- Tag git **`v2.0-congelado`** → commit `9aca170bcda77dceb85149486e4847def5a13cae`.
+- O v2.0 não é um arquivo de modelo fixo: ele retreina a cada 7 dias. O que fica congelado é o **código** e o **protocolo** (CQR + ACI, γ = 0,005, gap 1 d, passo 7 d).
+- sha256 dos módulos que definem o modelo:
+
+| Arquivo | sha256 |
+|---|---|
+| `comum.py` | `565f975f00e4f8b28862e243d36999261134c58d0dd774b475aad646722fde09` |
+| `alvo_features.py` | `868264e9017e384f3dbdf5b79b5ee450362966325ac9f8ff64c0809c0eb7e605` |
+| `tratamento.py` | `493744a42cbeab51bc019b71d08d273a784b36e57ef52bff78cfe0392f09ad92` |
+| `tratamento_macro.py` | `fc9ce7f88143809607597f3fb31e25431b0125a760b4e13bd91e1a45012910c2` |
+| `modelagem_probabilistica.py` | `5436f1a7852a560db4ebc01e7cd78d6825a25d0159881ec1786e5b5c33e7fe3d` |
+| `modelagem_walkforward.py` | `547004f7b4470c0ea99e40637832f59f6071624a96ba918c4b93e1d8ff471998` |
+| `h1_carga_residual.py` | `dc0045d4bdde1a6e9e8c9601f6ce2b5cca4a18a1bfdac4e6e5dd47e326de0fd6` |
+| `producao_modelo.py` | `e5d25d3769cb5a54330556d0f1e71e64d44adc1e111836db1cb47a073d7a5ee5` |
+| `producao_diaria.py` | `096479cc49460b97a08b3926538de21bff91cf3479ac34b2d0e5a9321abfde3d` |
+
+## 3. Inventário dos testes já feitos (todos na janela de desenvolvimento)
+Contagem a partir dos CSVs em `data_clean/eda/` (uma linha = uma comparação formal).
+
+| Etapa | Data | Comparações | Arquivo |
+|---|---|---|---|
+| Sabatina de pré-modelagem: diagnóstico de loss | 23/09 | 44 | `diagnostico_loss_diebold_mariano.csv` |
+| Sabatina de arquitetura: walk-forward (3 iterações) | 24/09 | 92 | `wf_diebold_mariano{,_it4,_final}.csv` |
+| Sabatina de arquitetura: OOD congelado (3 iterações) | 24/09 | 144 | `ood_diebold_mariano{,_it4,_final}.csv` |
+| Sabatina causal: walk-forward + OOD (teste de sinal em 8 cortes) | 25/09 | 14 + 5 | `causal_wf_metricas.csv`, `causal_ood_inferencia.csv` |
+| Advogado do Diabo: critérios C1–C5 (2 iterações) | 25/09 | 11 | `prob_veredito_criterios{,_it2}.csv` |
+| H1 a H4 (K1 e K2, EOL e UFV) | 30/09–01/10 | 16 | `h{1..4}_veredito.csv` |
+| H5 (critérios V e K + descritivos, EOL e UFV) | 14/10 | 16 | `h5_veredito.csv` |
+| Sensibilidades (H1 republicações, H5 reescritos) | 30/09, 14/10 | 14 | `h1_sensibilidade_revisao.csv`, `h5_sensibilidade_reescritos.csv` |
+| **Total** | | **≈ 356** | |
+
+**Leitura:** as sabatinas foram exploratórias (escolha de arquitetura), sem pré-registro de decisão única. Só H1–H5 tiveram critérios pré-registrados. Ainda assim, todas usaram a mesma janela, e é isso que motiva o hold-out.
+
+## 4. Correção global retroativa (Holm) sobre os testes decisórios H1–H5
+Família: o teste K1/V de MAE de cada hipótese e de cada série (14 testes). α = 0,05.
+
+| Teste | t | p | p (Holm) | Significativo após Holm |
+|---|---|---|---|---|
+| H1 K1 EOL | −5,61 | < 0,0001 | < 0,0001 | sim |
+| H5 M1 vs M0 UFV | −4,59 | < 0,0001 | 0,0001 | sim |
+| H5 M1 vs B1 EOL | −4,39 | < 0,0001 | 0,0001 | sim |
+| H5 M0 vs B1 EOL | −4,29 | < 0,0001 | 0,0002 | sim |
+| H1 K1 UFV | −3,50 | 0,0005 | 0,0046 | sim |
+| H5 M0 vs B1 UFV (modelo pior) | +2,15 | 0,031 | 0,28 | não |
+| H4 K1 EOL | +1,68 | 0,094 | 0,75 | não |
+| H3 K1 UFV | +1,52 | 0,13 | 0,89 | não |
+| H3 K1 EOL | +1,47 | 0,14 | 0,89 | não |
+| H2 K1 UFV | −1,46 | 0,14 | 0,89 | não |
+| H2 K1 EOL | +1,17 | 0,24 | 0,96 | não |
+| H5 M1 vs B1 UFV | +0,60 | 0,55 | 1,00 | não |
+| H5 M1 vs M0 EOL | −0,52 | 0,60 | 1,00 | não |
+| H4 K1 UFV | +0,01 | 0,99 | 1,00 | não |
+
+**Conclusões que sobrevivem à correção:** H1 nas duas séries e a vantagem do v2.0 sobre o ONS calibrado na EOL. A piora do v2.0 contra o ONS na UFV **deixa de ser significativa** após Holm; a conclusão "o modelo não agrega valor na UFV" continua de pé, porque ela vem de o modelo **não vencer** o ONS, e não de ser significativamente pior.
+
+## 5. Orçamento de α do ciclo novo
+- **Hold-out (A1 + B1):** avaliação **confirmatória por consistência**, não por significância (~43 dias). Critérios na seção 6. Não consome α.
+- **Janela prospectiva:** cada série (EOL, UFV) é uma família. Dentro dela, Holm sobre as hipóteses pré-registradas no ciclo. Plano atual: **F1, M4 e M1** (m = 3 por série). Uma hipótese nova entra na família por esta nota, antes de rodar.
+- **Exploratório:** tudo o que rodar na janela de desenvolvimento (A2, A4–A8, M8, sensibilidades) é rotulado "exploratório" e não decide nada.
+
+## 6. Pré-registro da A1 + B1 (hold-out único) — 15/10/2026, antes de qualquer dado do hold-out ser lido
+- **Modelo:** v2.0 na tag `v2.0-congelado`, sem nenhuma alteração. Mesmo protocolo do walk-forward oficial (`walk_forward_aci`, extra = feature H1).
+- **Dados:** ETL nova em diretório próprio (`holdout_2026-10/`), nunca sobre `data_raw/` ou `data_clean/`.
+- **Janela:** de 2026-09-01 até o último dia com alvo apto na data da execução.
+- **Braços:** v2.0, P0 (persistência de 7 dias disponíveis), climatologia (quantis da taxa nos 365 dias finais do treino), B0 (ONS bruto) e B1 (ONS calibrado da H5).
+- **Paridade:** as previsões do v2.0 até 2026-08-31 têm de reproduzir `prob_wf_aci_H1_*` (tolerância 1e-9). Sem paridade, a A1 é inválida.
+- **Critérios de consistência (EOL e UFV):**
+  1. **Ordem:** a ordem de MAE entre v2.0, B0 e B1 é a mesma da janela de desenvolvimento (EOL: v2.0 < B0 ≈ B1; UFV: B0 < B1 < v2.0).
+  2. **EOL:** MAE do v2.0 abaixo do B0.
+  3. **Cobertura de 90% do v2.0** entre 81% e 99% (IC binomial de 95% com ~43 dias).
+  4. **Contra a persistência:** MAE do v2.0 abaixo do P0.
+- **Decisão fixada antes:** se o critério 1 ou o 2 falhar na EOL, o v2.0 perde o status de modelo oficial até a janela prospectiva decidir. DM e IC por bootstrap são reportados, mas não decidem (amostra pequena).
+
+## 7. Resultado da A1 + B1 (15/10/2026) — pré-condição de paridade FALHOU
+**Execução:** `src/a1_holdout.py`, estado `holdout_2026-10/`, código idêntico à tag (`git diff v2.0-congelado -- src` vazio, fora o script novo). Hold-out: 2026-09-01 a 2026-10-13, 43 dias por série.
+
+**Paridade (critério pré-registrado): falhou.** Máx |dif| de 0,082 (EOL) e 0,057 (UFV) nas previsões até 31/08.
+- **Diagnóstico:** o alvo é idêntico. A diferença vem de **revisões dos dados de entrada pelo ONS** entre a safra do backtest (30/09) e a de hoje: `cap_eol_mw` (até 17,4 MW), `ear_pct` (até 0,024 p.p.), ENA e `vento_ms` (até 0,003). A primeira data afetada é 2023-09-26 (EOL).
+- **Efeito nas métricas da janela de desenvolvimento:** desprezível. MAE EOL 0,0590 → 0,0595; UFV 0,1093 → 0,1098; cobertura igual (±0,2 p.p.). Diferença média da mediana: 0,005 (EOL) e 0,006 (UFV).
+- **Leitura:** o critério foi mal especificado. Ele deveria exigir paridade de **código** com os mesmos dados (já comprovada pelo `teste_producao_paridade.py`, 28/28), e não de dados entre safras. Pela letra do pré-registro, a A1 é **inválida**. Qualquer emenda foi escrita **depois** de ver os resultados abaixo e tem de ser decidida pela usuária.
+
+**Resultados (safra atual dos dados; rotulados "condicionais à emenda"):**
+
+| | v2.0 | B0 (ONS bruto) | B1 (ONS calibrado) | P0 | Climatologia | Cobertura v2.0 |
+|---|---|---|---|---|---|---|
+| EOL MAE | 0,060 | 0,063 | **0,047** | 0,075 | 0,076 | 97,7% |
+| UFV MAE | 0,114 | **0,050** | 0,051 | 0,166 | 0,175 | 88,4% |
+
+| Critério | EOL | UFV |
+|---|---|---|
+| 1. Mesma ordem da janela de desenvolvimento | ❌ B1 < v2.0 < B0 (era v2.0 < B0 ≈ B1) | ✅ B0 < B1 < v2.0 |
+| 2. v2.0 < B0 (EOL) | ✅ por pouco (IC 95% da diferença: −0,025 a +0,023) | — |
+| 3. Cobertura de 90% em [81%, 99%] | ✅ 97,7% (larga demais) | ✅ 88,4% |
+| 4. v2.0 < P0 | ✅ | ✅ |
+
+- Nenhuma diferença do v2.0 contra B0 ou B1 é significativa na EOL (DM p ≥ 0,22). Na UFV, o v2.0 é significativamente pior que o ONS (p < 0,001), como na H5.
+- **Decisão pré-registrada aplicada:** o critério 1 falhou na EOL → **o v2.0 perde o status de modelo oficial até a janela prospectiva decidir.** Esta decisão vale nas duas leituras (A1 inválida ou válida com emenda), porque nenhuma delas dá evidência a favor do v2.0 sobre o ONS no hold-out.
