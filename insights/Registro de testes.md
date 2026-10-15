@@ -145,3 +145,8 @@ Skill de CRPS contra a climatologia: EOL ENE +0,181 × total +0,119; UFV ENE +0,
 ## 12. B2 (15/10/2026)
 Desfecho (b): a restrição prevista por motivo só existe no SINtegre (login). A proxy B0 fica justificada: na EOL, o `val_programado` coincide com o PDO final (razão mediana 0,993 em 14 dias). Pendência opcional: conta no SINtegre. Detalhes: [[B2 - Previsão oficial de ENE]].
 - **Adendo da B2 (15/10/2026):** o RDE do SINtegre foi verificado em dois dias; é qualitativo, sem restrição numérica de eólica e solar. A B2 fecha no desfecho (b) com verificação direta.
+
+## 13. B3 (15/10/2026) e troca do adversário da janela prospectiva — ANTES de abrir a janela
+- Mapeamento da H5: concordância de 89,6% (falha a meta de 95%); solares do norte de MG estavam no NE. Mapeamento v2 corrige; razão previsão/potencial na UFV vai a 1,05.
+- Sensibilidade (exploratória): as conclusões da H5 se mantêm na UFV. Na EOL, contra o **B0 v2 escalado**, o v2.0 tem MAE 14% menor, mas **não significativo** (p = 0,13).
+- **Troca registrada antes de qualquer dado prospectivo:** o adversário das hipóteses P1–P4 (seção 9) passa de B1 para **B0 v2 escalado + faixa conformal**, o baseline do ONS mais forte encontrado. Detalhes: [[B3 - Universo e mapeamento da H5]].
