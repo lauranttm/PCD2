@@ -9,8 +9,8 @@ carga_ne,2027,14813,MWmed,PEN 2026 apresentação p.12,valor rotulado no gráfic
 carga_ne,2028,15582,MWmed,PEN 2026 apresentação p.12,valor rotulado no gráfico
 carga_ne,2029,16187,MWmed,PEN 2026 apresentação p.12,valor rotulado no gráfico
 carga_ne,2030,17353,MWmed,PEN 2026 apresentação p.12,valor rotulado no gráfico
-cap_eolica_sin,2027,35000,MW,PEN 2026 apresentação p.16,APROXIMADO: lido da curva; soma dos estados = 34.488 MW; curva plana de meados de 2026 a 2030
-cap_solar_central_sin,2027,21000,MW,PEN 2026 apresentação p.17,APROXIMADO: lido da curva; soma dos estados ≈ 20.240 MW; plana a partir de 2027
+cap_eolica_sin,2027,35859,MW,PEN 2026 apresentação p.16,"CORRIGIDO 16/10/2026 (antes: 35.000, lido a olho): média de 2027 da curva digitalizada (35.754 → 35.911); soma dos estados = 34.488 MW; série mensal em pen2026_capacidade_mensal.csv"
+cap_solar_central_sin,2027,23040,MW,PEN 2026 apresentação p.17,"CORRIGIDO 16/10/2026 (antes: 21.000, leitura errada): média de 2027 da curva digitalizada (22.647 em jan → 23.469 a partir de set, plana daí em diante); a soma dos estados no mapa, 20.240 MW, é abr/2026; série mensal em pen2026_capacidade_mensal.csv"
 cap_mmgd_sin,2026,46000,MW,PEN 2026 apresentação p.18,APROXIMADO: lido da curva em mai/2026
 cap_mmgd_sin,2027,51000,MW,PEN 2026 apresentação p.18,APROXIMADO: lido da curva (meio do ano)
 cap_mmgd_sin,2030,67000,MW,PEN 2026 apresentação p.18,APROXIMADO: lido da curva (fim de 2030)

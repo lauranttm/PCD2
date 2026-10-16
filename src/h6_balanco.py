@@ -103,7 +103,21 @@ def capacidades() -> pd.DataFrame:
     c = cap.groupby(["data", "mes", "fonte"]).cap_regra_ons_mw.sum().groupby(["mes", "fonte"]).mean().unstack()
     gd = pd.read_parquet(CLEAN / "gd_aneel_mensal.parquet").groupby("mes").gd_ufv_cap_mw.sum()
     gd.index = pd.PeriodIndex(pd.to_datetime(gd.index), freq="M")
+    # A ANEEL registra a MMGD com atraso: os últimos meses chegam incompletos (safra de set/2026: +460, +235, +24 MW
+    # em jun–ago contra ~730 MW/mês). Depois do último mês completo, extrapola pelo crescimento dos 12 meses anteriores.
+    ult = mmgd_ultimo_completo(gd)
+    g12 = (gd[ult] / gd[ult - 12]) ** (1 / 12)
+    depois = gd.index > ult
+    gd[depois] = gd[ult] * g12 ** np.array([(m - ult).n for m in gd.index[depois]])
     return c.join(gd.rename("MMGD"), how="left")
+
+
+def mmgd_ultimo_completo(gd: pd.Series, limiar: float = 0.75) -> pd.Period:
+    """Último mês cujo incremento de MMGD é ≥ `limiar` × a mediana dos 12 incrementos anteriores; os meses
+    seguintes são tratados como registro incompleto da ANEEL."""
+    inc = gd.diff()
+    ok = inc >= limiar * inc.shift(1).rolling(12).median()
+    return ok[ok].index.max()
 
 
 def retroteste() -> int:
@@ -152,10 +166,16 @@ def projecao(ano_alvo: int = 2027, ultimo_mes: str = "2026-09") -> pd.DataFrame:
     x = x[x.index < pd.Period(ultimo_mes, "M").end_time]
     cap = capacidades()
     prem = pd.read_csv(ROOT / "congelados" / "pen2026_premissas.csv").set_index(["variavel", "ano"]).valor
+    # Capacidades centralizadas: crescimento RELATIVO do PEN mês a mês sobre o nosso nível em `ultimo_mes` (os
+    # universos diferem ~5% em nível; as mesmas premissas do PEN isolam o método na comparação de 2028)
+    pen_cap = pd.read_csv(ROOT / "congelados" / "pen2026_capacidade_mensal.csv", comment="#", index_col="mes")
+    pen_cap.index = pd.PeriodIndex(pen_cap.index, freq="M")
     g_carga = prem[("carga_sin", ano_alvo)] / prem[("carga_sin", ano_alvo - 1)]           # 2026 → 2027
-    g_ufv = 21000 / 20240                                                                      # PEN: plana em ~21 GW a partir de 2027
     g_mmgd_ano = prem[("cap_mmgd_sin", 2027)] / prem[("cap_mmgd_sin", 2026)]                   # ~+11% em 12 meses
     ref = pd.Period(ultimo_mes, "M")
+    gd = pd.read_parquet(CLEAN / "gd_aneel_mensal.parquet").groupby("mes").gd_ufv_cap_mw.sum()
+    gd.index = pd.PeriodIndex(pd.to_datetime(gd.index), freq="M")
+    ult_gd = min(mmgd_ultimo_completo(gd), ref)                                               # âncora da MMGD: último mês completo
     trimestres = sorted(set(x.index.to_period("Q")))[-4:]
     phis = phis_trimestrais(x[x.index.to_period("Q").isin(trimestres)])
     carga_ref = x[(x.index.year == ref.year)].carga_global_mwmed.mean()  # nível de carga do último ano observado (jan–ref)
@@ -163,10 +183,9 @@ def projecao(ano_alvo: int = 2027, ultimo_mes: str = "2026-09") -> pd.DataFrame:
     linhas = []
     for mes in range(1, 13):
         alvo_m = pd.Period(f"{ano_alvo}-{mes:02d}", "M")
-        meses_a_frente = (alvo_m - ref).n
-        cap_eol = cap.loc[ref, "EOL"]                       # PEN: eólica plana
-        cap_ufv = cap.loc[ref, "UFV"] * g_ufv
-        cap_mmgd = cap.loc[ref, "MMGD"] * g_mmgd_ano ** (meses_a_frente / 12)
+        cap_eol = cap.loc[ref, "EOL"] * pen_cap.loc[alvo_m, "eol_mw"] / pen_cap.loc[ref, "eol_mw"]
+        cap_ufv = cap.loc[ref, "UFV"] * pen_cap.loc[alvo_m, "ufv_mw"] / pen_cap.loc[ref, "ufv_mw"]
+        cap_mmgd = gd[ult_gd] * g_mmgd_ano ** ((alvo_m - ult_gd).n / 12)
         bases, fats = [], []
         for ano in sorted(set(x.index.year)):
             b = x[(x.index.year == ano) & (x.index.month == mes)]
