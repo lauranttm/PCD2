@@ -223,3 +223,6 @@ O ENE custa R$ 12–24 milhões por ano a uma carteira de 500 MW no NE (71–87%
 - H6.2: o RT DGL-ONS 0189/2025 projetou, para 2026, cortes energéticos de 468 MWmed (eólica) e 377 MWmed (solar) no SIN; o realizado de jan–set/2026 foi de 1.824 e 1.265 MWmed (3,9× e 3,4×). **Há espaço para a H6.**
 - **Previsão registrada antes de qualquer dado de 2027:** o realizado de 2027 ficará acima da projeção mensal do PEN 2026 na maioria dos meses.
 - Detalhes: [[H6 - Baselines de longo prazo do ONS]].
+
+## 20. H6.3 em desenvolvimento — 16/10/2026 (não congelada)
+Balanço horário calibrado do SIN. Retroteste 2025 → 2026 (jan–set), sem informação de 2026 além da estrutural: erro anual de −1%, MAPE mensal de 37%, 6 de 9 meses na faixa de 90% (RT 0189 do ONS: −72%). Projeção preliminar de 2027: 4.322 MWmed de média, contra 1.447 do PEN 2026. Iterações v0–v3 registradas na nota (uma corrigiu um vazamento). Congelamento previsto para dez/2026. Detalhes: [[H6.3 - Balanço horário calibrado (desenvolvimento)]].
