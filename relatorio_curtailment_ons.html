@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Curtailment ONS</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #fcfcfb;
+  --surface-2: #f2f1ec;
+  --ink: #0b0b0b;
+  --ink-2: #52514e;
+  --ink-3: #7a7974;
+  --rule: #dddbd4;
+  --accent: #2a78d6;
+  --accent-tint: rgba(42, 120, 214, 0.09);
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --series-3: #1baf7a;
+  --good: #008300;
+  --bad: #c73b3a;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #161615;
+    --surface-2: #222220;
+    --ink: #f0efec;
+    --ink-2: #c3c2b7;
+    --ink-3: #94938b;
+    --rule: #34332f;
+    --accent: #3987e5;
+    --accent-tint: rgba(57, 135, 229, 0.15);
+    --series-1: #3987e5;
+    --series-2: #d95926;
+    --series-3: #199e70;
+    --good: #3fa63f;
+    --bad: #e66767;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #161615;
+  --surface-2: #222220;
+  --ink: #f0efec;
+  --ink-2: #c3c2b7;
+  --ink-3: #94938b;
+  --rule: #34332f;
+  --accent: #3987e5;
+  --accent-tint: rgba(57, 135, 229, 0.15);
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --series-3: #199e70;
+  --good: #3fa63f;
+  --bad: #e66767;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 17px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+.page { max-width: 820px; margin: 0 auto; padding: 56px 16px 96px; }
+header .kicker { font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); font-weight: 600; margin: 0 0 8px; }
+h1 { font-size: 36px; line-height: 1.15; letter-spacing: -0.015em; margin: 0 0 16px; }
+h2 { font-size: 25px; line-height: 1.25; letter-spacing: -0.01em; margin: 64px 0 12px; padding-top: 8px; }
+h3 { font-size: 18px; margin: 32px 0 8px; }
+p { margin: 0 0 14px; }
+ul, ol { margin: 0 0 14px; padding-left: 22px; }
+li { margin-bottom: 6px; }
+.lead { font-size: 19px; color: var(--ink-2); }
+.muted { color: var(--ink-2); }
+.small { font-size: 14.5px; }
+.note { font-size: 14px; color: var(--ink-3); }
+a { color: var(--accent); }
+.toc { margin: 28px 0 0; padding: 16px 20px; background: var(--surface-2); border-radius: 10px; font-size: 15px; }
+.toc ol { margin: 6px 0 0; columns: 2; column-gap: 32px; }
+.toc a { text-decoration: none; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 20px 0 8px; }
+.stat { background: var(--surface-2); border-radius: 10px; padding: 14px; }
+.stat .v { font-size: 24px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.1; }
+.stat .l { font-size: 13.5px; color: var(--ink-2); margin-top: 6px; line-height: 1.4; }
+.stat.accent { background: var(--accent-tint); box-shadow: inset 3px 0 0 var(--accent); }
+.callout { background: var(--accent-tint); border-left: 3px solid var(--accent); border-radius: 6px; padding: 14px 18px; margin: 20px 0; }
+.callout p:last-child { margin: 0; }
+.box { background: var(--surface-2); border-radius: 10px; padding: 16px 18px; margin: 16px 0; }
+.box p:last-child, .box ul:last-child { margin-bottom: 0; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.cols .box { margin: 0; }
+table { border-collapse: collapse; width: 100%; font-size: 15px; margin: 12px 0 18px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-weight: 600; color: var(--ink-2); font-size: 14px; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.win { color: var(--good); font-weight: 650; }
+.lose { color: var(--bad); font-weight: 650; }
+.formula { font-family: var(--mono); font-size: 14.5px; background: var(--surface-2); border-radius: 6px; padding: 12px 16px; margin: 12px 0 16px; overflow-x: auto; }
+.steps { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; counter-reset: s; }
+.steps li { counter-increment: s; background: var(--surface-2); border-radius: 8px; padding: 12px; margin: 0; font-size: 14.5px; }
+.steps li::before { content: counter(s) "º"; display: block; font-weight: 700; color: var(--ink-3); }
+.steps li.last { background: var(--accent-tint); box-shadow: inset 0 3px 0 var(--accent); }
+.steps li.last::before { color: var(--accent); }
+.dl { display: grid; grid-template-columns: 210px 1fr; gap: 10px 18px; margin: 12px 0 18px; font-size: 15.5px; }
+.dl dt { font-weight: 650; }
+.dl dd { margin: 0; color: var(--ink-2); }
+figure { margin: 20px 0 24px; }
+figcaption { font-size: 14px; color: var(--ink-2); margin-top: 6px; }
+.fig-title { font-weight: 650; font-size: 15.5px; margin-bottom: 4px; }
+.chart { width: 100%; height: auto; display: block; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13.5px; color: var(--ink-2); margin: 4px 0 6px; }
+.legend span::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+.legend span.line::before { height: 2px; vertical-align: 4px; border-radius: 0; }
+.legend span.diamond::before { transform: rotate(45deg) scale(0.8); border-radius: 1px; }
+.legend span.nolegend { color: var(--ink-3); }
+.legend span.nolegend::before { display: none; }
+.annual { font-size: 14px; margin-top: 10px; }
+.annual-t { color: var(--ink-2); margin-bottom: 6px; font-weight: 600; }
+.annual-r { display: grid; grid-template-columns: 190px 1fr 110px; align-items: center; gap: 10px; margin-bottom: 5px; }
+.annual-n { color: var(--ink-2); }
+.annual-b { height: 12px; }
+.annual-b i { display: block; height: 100%; border-radius: 0 3px 3px 0; }
+.annual-v { font-variant-numeric: tabular-nums; font-weight: 650; text-align: right; }
+.annual-v em { font-style: normal; font-weight: 400; color: var(--ink-3); }
+.tag { display: inline-block; font-size: 12.5px; font-weight: 650; padding: 1px 8px; border-radius: 99px; vertical-align: 2px; margin-left: 4px; }
+.tag.good { background: color-mix(in srgb, var(--good) 15%, transparent); color: var(--good); }
+.tag.bad { background: color-mix(in srgb, var(--bad) 15%, transparent); color: var(--bad); }
+.theme { position: fixed; top: 12px; right: 12px; border: 1px solid var(--rule); background: var(--bg); color: var(--ink); border-radius: 99px; width: 34px; height: 34px; cursor: pointer; font-size: 15px; }
+.tip { position: fixed; pointer-events: none; background: var(--ink); color: var(--bg); font-size: 12.5px; padding: 6px 9px; border-radius: 6px; line-height: 1.4; opacity: 0; transition: opacity 0.08s; z-index: 10; max-width: 260px; }
+footer { margin-top: 72px; padding-top: 16px; border-top: 1px solid var(--rule); font-size: 13.5px; color: var(--ink-3); }
+footer li { margin-bottom: 4px; }
+@media (max-width: 680px) {
+  body { font-size: 16px; }
+  h1 { font-size: 28px; }
+  h2 { font-size: 22px; }
+  .stats { grid-template-columns: 1fr 1fr; }
+  .cols, .steps { grid-template-columns: 1fr; }
+  .dl { grid-template-columns: 1fr; gap: 2px 0; }
+  .dl dd { margin-bottom: 8px; }
+  .toc ol { columns: 1; }
+  .annual-r { grid-template-columns: 120px 1fr 90px; }
+  table { display: block; overflow-x: auto; }
+}
+@media print { .theme { display: none; } h2 { break-after: avoid; } figure { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<button class="theme" id="theme" aria-label="Alternar tema claro ou escuro" title="Tema">◐</button>
+<div class="tip" id="tip" role="status"></div>
+<main class="page">
+
+<header>
+  <p class="kicker">SSC0957 · Prática em Ciência de Dados II · outubro de 2026</p>
+  <h1>Quanto da energia eólica e solar o ONS vai cortar em 2027?</h1>
+  <p class="lead">O projeto prevê o corte de geração eólica e solar no Brasil (curtailment) com dados abertos do ONS. Começamos prevendo o dia seguinte e mudamos para o horizonte de um ano. Hoje, um balanço horário do sistema calibrado nos dados reais acertou o nível do corte de 2026 (erro de 1% na média, contra 21% da projeção mais recente do ONS), mas no mês a mês ainda perde para a regra ingênua de repetir o ano anterior. Para 2027, ele projeta um corte acima das duas projeções oficiais.</p>
+  <nav class="toc" aria-label="Sumário">
+    <b>Sumário</b>
+    <ol>
+      <li><a href="#problema">O problema</a></li>
+      <li><a href="#ons">Como o ONS decide o corte</a></li>
+      <li><a href="#dados">Os dados</a></li>
+      <li><a href="#mostram">O que os dados mostram</a></li>
+      <li><a href="#vespera">Primeira fase: o dia seguinte</a></li>
+      <li><a href="#oficiais">As projeções oficiais de longo prazo</a></li>
+      <li><a href="#modelo">O modelo atual: balanço horário</a></li>
+      <li><a href="#tecnico">Resumo técnico: o modelo no código</a></li>
+      <li><a href="#teste2026">Teste em 2026</a></li>
+      <li><a href="#proj2027">Projeção de 2027</a></li>
+      <li><a href="#avaliacao">Avaliação e uso em produção</a></li>
+      <li><a href="#limites">Limitações</a></li>
+    </ol>
+  </nav>
+</header>
+
+<!-- 1 -->
+<h2 id="problema">1. O problema</h2>
+<p>O ONS (Operador Nacional do Sistema Elétrico) coordena, minuto a minuto, quanto cada usina gera no SIN (Sistema Interligado Nacional), a rede que liga os subsistemas Norte, Nordeste, Sudeste/Centro-Oeste e Sul. Quando ele manda uma usina gerar menos do que o vento ou o sol permitiriam, isso é um <b>corte</b> (curtailment).</p>
+<div class="stats">
+  <div class="stat"><div class="v">78,07 TWh</div><div class="l">cortados de out/2021 a ago/2026, todos os motivos</div></div>
+  <div class="stat accent"><div class="v">41,94 TWh</div><div class="l">só por sobreoferta (ENE)</div></div>
+  <div class="stat"><div class="v">85,6%</div><div class="l">do corte no subsistema Nordeste</div></div>
+  <div class="stat"><div class="v">R$ 8,6–13,1 bi</div><div class="l">de perdas estimadas no período (Volt Robotics)</div></div>
+</div>
+<p>O ONS registra três motivos oficiais de corte:</p>
+<table>
+  <thead><tr><th>Código</th><th>Motivo</th><th>Quando acontece</th><th>Compensado pela Lei 15.269/2025?</th></tr></thead>
+  <tbody>
+    <tr><td><b>REL</b></td><td>indisponibilidade externa</td><td>um equipamento fora da usina, como uma linha em manutenção, está desligado</td><td>sim</td></tr>
+    <tr><td><b>CNF</b></td><td>confiabilidade elétrica</td><td>a rede está inteira, mas operar mais perto do limite seria arriscado</td><td>sim</td></tr>
+    <tr><td><b>ENE</b></td><td>razão energética (sobreoferta)</td><td>há mais geração do que consumo no país inteiro</td><td class="lose">não</td></tr>
+  </tbody>
+</table>
+<p>O corte por sobreoferta virou o motivo dominante e é o único que ninguém compensa: quando sobra energia no país, o prejuízo fica com o gerador. "Razão energética" quer dizer <i>motivo</i> energético, e não uma divisão.</p>
+<p class="note">Fontes: dados abertos do ONS, somados por nós · Volt Robotics, O Povo, 17/09/2026 (a Volt cita ~95% no Nordeste; a diferença é quase toda solar de MG e SP, que fica no subsistema Sudeste).</p>
+
+<!-- 2 -->
+<h2 id="ons">2. Como o ONS decide o corte</h2>
+<p>Quando a geração possível passa do consumo, alguém precisa gerar menos. O ONS reduz as usinas nesta ordem, até a sobra acabar (NT-ONS DOP 0022/2025):</p>
+<ol class="steps">
+  <li><b>Hidrelétricas sem verter</b><br><span class="muted">guarda a água; nada se perde</span></li>
+  <li><b>Térmicas fora da ordem de mérito</b><br><span class="muted">ligadas por outro motivo que não o preço</span></li>
+  <li><b>Hidrelétricas vertendo</b><br><span class="muted">a água passa sem gerar</span></li>
+  <li class="last"><b>Eólicas e solares (ENE)</b><br><span class="muted">só quando não há mais o que reduzir</span></li>
+</ol>
+<p>Dois fatos dessa regra sustentam todo o projeto:</p>
+<ul>
+  <li><b>Rateio proporcional.</b> O corte por ENE é dividido entre todas as eólicas e solares do país, na proporção do que cada uma gera no momento. Ele depende do balanço do SIN inteiro, não de onde a usina está.</li>
+  <li><b>Um piso que não desliga.</b> Hidrelétricas e térmicas nunca chegam a zero: parte delas precisa ficar ligada para manter a rede estável. Quanto mais alto esse piso, menos espaço sobra para o vento e o sol. É a peça central do modelo atual (seção 7).</li>
+</ul>
+
+<!-- 3 -->
+<h2 id="dados">3. Os dados</h2>
+<p>Todo o projeto usa dados públicos: 207 arquivos brutos, cerca de 950 MB, baixados sem nenhuma falha. Cada arquivo guarda uma impressão digital (hash) e a data de publicação, porque o ONS republica meses antigos com valores revisados.</p>
+<dl class="dl">
+  <dt>ONS · Restrição eólica e solar</dt>
+  <dd>A base principal. Para cada conjunto de usinas e cada meia hora: a <b>geração verificada</b> (o que gerou), a <b>geração de referência</b> (o que teria gerado sem corte, calculada pelo ONS com o vento ou o sol medido na usina), o <b>motivo</b> do corte e a <b>energia cortada</b> (referência − geração). Eólica desde out/2021; solar só desde abr/2024. São 13,1 + 2,9 milhões de linhas por conjunto, e 79,8 + 19,6 milhões por usina.</dd>
+  <dt>ONS · Carga (API)</dt>
+  <dd><b>Carga</b> é o consumo de energia. A <b>carga programada</b> é a previsão do ONS para o consumo de amanhã; a <b>verificada</b> é o consumo medido nos dias que já passaram. Os dados vêm por API, um endereço de onde um programa baixa os dados sozinho.</dd>
+  <dt>MMGD (painéis em telhados)</dt>
+  <dd>A micro e minigeração distribuída. A casa consome a energia do próprio painel, então esse consumo não passa pela rede do ONS, que só a estima. Ao meio-dia, no NE, cerca de 4,2 GW de consumo são atendidos assim: o sistema central "enxerga" menos consumo, sobra menos espaço para as grandes usinas e o corte aumenta.</dd>
+  <dt>ONS · Balanço e hidrologia</dt>
+  <dd>Geração por fonte e consumo, hora a hora, por subsistema. É daqui que medimos quanto as hidrelétricas e térmicas ficaram ligadas nas horas de corte. Mais o armazenamento dos reservatórios (EAR) e o cadastro de capacidade das usinas.</dd>
+  <dt>ANEEL · cadastro de GD</dt>
+  <dd>Cada sistema de telhado registrado, com potência e data de conexão. Dá a capacidade instalada de MMGD mês a mês (a ANEEL registra com atraso, o que corrigimos).</dd>
+  <dt>Publicações do ONS e da EPE</dt>
+  <dd>As projeções oficiais de corte (RT 0189/2025, PAR/PEL 2025, PEN 2026) e a previsão de consumo (PLAN 2026–2030), usadas como premissas e como adversárias (seção 6).</dd>
+</dl>
+<h3>Testado e descartado</h3>
+<p>Estas variáveis e escolhas foram testadas e não melhoraram a previsão, por isso ficaram de fora. Cada teste foi registrado antes de rodar.</p>
+<table class="small">
+  <thead><tr><th>O que foi testado</th><th>O que é</th><th>Por que saiu</th></tr></thead>
+  <tbody>
+    <tr><td>ENA e vertimento</td><td>água de chuva chegando aos rios; água jogada fora pelas hidrelétricas</td><td rowspan="4">Na fase do dia seguinte, o bloco piorou a previsão fora da amostra em 9% a 15% e não superou séries aleatórias com o mesmo comportamento estatístico (placebos).</td></tr>
+    <tr><td>Brent, Henry Hub, CVU</td><td>preço do petróleo, do gás nos EUA e custo de cada térmica</td></tr>
+    <tr><td>IBC-Br, bandeira tarifária</td><td>atividade econômica; cor da conta de luz</td></tr>
+    <tr><td>PLD e CMO</td><td>preço à vista e custo marginal da energia</td></tr>
+    <tr><td>Previsão do tempo (ECMWF)</td><td>vento e sol previstos pelo centro europeu</td><td>Prevê o clima muito melhor, mas não melhorou o corte: o balanço do sistema já carregava a informação.</td></tr>
+    <tr><td>Estações do INMET</td><td>medições de vento e sol das estações meteorológicas oficiais</td><td><b>Não testadas.</b> O ONS publica o vento e o sol medidos nas próprias usinas, a 100 m de altura no caso do vento, o que é mais direto que estações em cidades. Mesmo a previsão do tempo do ECMWF, muito melhor que a medição de ontem, não ajudou. No modelo atual, o clima vem dos anos-base inteiros.</td></tr>
+    <tr><td>Limites de exportação do NE</td><td>quanto o Nordeste consegue mandar para outras regiões</td><td>Nas horas de corte por ENE, a exportação quase nunca está no limite: a rede não é o gargalo desse corte.</td></tr>
+    <tr><td>Fator eólico pelo potencial real</td><td>escalar o vento pelo potencial medido do ano previsto</td><td>Era um vazamento (usava o vento real do ano previsto); trocado pela capacidade instalada.</td></tr>
+    <tr><td>Piso pela mediana das horas de corte</td><td>primeira versão do piso, sem calibração</td><td>Errava +18% no teste; trocado pela calibração descrita na seção 8.</td></tr>
+  </tbody>
+</table>
+<p class="note">Também na fase do dia seguinte: um modelo em duas partes (vai cortar? quanto?) e dar mais peso aos dados recentes foram rejeitados. A inflexibilidade das térmicas está congelada para teste em abr/2027, com expectativa baixa: ela se move junto com o balanço (correlação de 0,99).</p>
+<div class="box small">
+  <p><b>Conferência dos dados.</b> A energia cortada fecha em 81,898596 TWh somando por meia hora, por dia ou por mês. Até jul/2026 somamos 72,45 TWh, contra 73,4 TWh citados pela Volt Robotics até ago/2026; ela provavelmente usou agosto incompleto. Como a Volt usa a mesma fonte, isso confirma a conta, não a fonte. Três problemas da fonte foram tratados: a solar não existe antes de abr/2024 (dado ausente, nunca zero); oito meses de solar de 2024 vieram sem a coluna de energia cortada, que recalculamos e conferimos contra a oficial; e uma referência gravada como zero subestima o corte em 0,3 a 0,9 TWh, o que registramos como incerteza.</p>
+</div>
+
+<!-- 4 -->
+<h2 id="mostram">4. O que os dados mostram</h2>
+<figure>
+  <div class="fig-title">O corte eólico no Nordeste dobrou de 2024 para 2025</div>
+  <div class="legend"><span style="--c:var(--series-1)">corte total, % do potencial eólico do NE</span></div>
+  <svg class="chart" id="chart-sem" viewBox="0 0 760 250" role="img" aria-label="Corte eólico no NE por semestre, de 1,0% em 2023 a 24,6% em 2026"></svg>
+  <figcaption>Por semestre. Na mesma estação (2º semestre): 11,9% em 2024 e 23,8% em 2025. * 2026 S2: jul a 13/out. Fonte: restrição eólica do ONS, cálculo próprio.</figcaption>
+</figure>
+<div class="cols">
+  <div class="box"><p><b>89% do corte eólico acontece entre 8h e 16h.</b> O vento do NE costuma ser mais forte do fim da tarde à madrugada. Ao meio-dia é o sol, das usinas e dos telhados, que enche o sistema, e o rateio corta todas as usinas juntas.</p></div>
+  <div class="box"><p><b>No domingo, a solar perde 39% do potencial, contra 8% nos dias úteis.</b> O país consome cerca de 11% menos e o sol gera o mesmo: a sobra cresce.</p></div>
+</div>
+<p>De 2025 para 2026 o corte total ficou estável, mas o motivo mudou: a confiabilidade caiu e o ENE subiu. Testamos se isso era só uma troca de rótulo do ONS. Não é: o limite de exportação do Nordeste subiu cerca de 16%, e nas horas de corte por ENE a exportação quase nunca está no limite. Com mais transmissão, a energia que antes era cortada por limite de rede passou a chegar ao resto do país, onde também sobra.</p>
+
+<!-- 5 -->
+<h2 id="vespera">5. Primeira fase: prever o dia seguinte</h2>
+<p>O projeto começou tentando prever, na noite anterior (até 23h30), a fração do potencial eólico e solar do Nordeste que seria cortada por sobreoferta no dia seguinte. O modelo era estatístico (LightGBM com faixas de incerteza calibradas), testado com hipóteses pré-registradas: cada mudança era escrita antes e testada uma única vez. Das cinco hipóteses, entrou uma: uma medida do balanço previsto do SIN, que reduziu o erro em 17% na eólica e 9% na solar.</p>
+<p>Três resultados fizeram o projeto mudar de horizonte:</p>
+<ol>
+  <li><b>O ONS já publica o corte da véspera.</b> Por volta das 20h20, antes do nosso prazo, o ONS publica a previsão de geração e a geração programada de cada usina; a diferença é o corte que ele já planejou. Na solar, esse sinal errou menos que o nosso modelo, mesmo quando o modelo o recebia como entrada.</li>
+  <li><b>Fora da amostra, a vantagem na eólica sumiu.</b> Num teste único com 43 dias nunca vistos (set–out/2026), o sinal do ONS ajustado errou menos (0,047 contra 0,060 de erro médio), sem diferença significativa. Pela regra fixada antes do teste, o modelo perdeu o status de oficial.</li>
+  <li><b>Prever o dia seguinte vale pouco.</b> O ENE custa de R$ 12 a 24 milhões por ano a uma carteira de 500 MW, mas a melhor previsão possível de D+1, numa decisão de manutenção, economiza só ~R$ 0,1 milhão por ano. Olhar o calendário (domingos e feriados) dá quase o mesmo.</li>
+</ol>
+<p class="muted">Quatro melhorias do modelo de véspera seguem congeladas e serão julgadas uma única vez em 15/04/2027, contra o sinal do ONS. Se nenhuma vencer, o D+1 fica com o sinal do ONS e a nossa faixa de incerteza.</p>
+
+<!-- 6 -->
+<h2 id="oficiais">6. As projeções oficiais de longo prazo</h2>
+<p>Para meses e anos à frente, o ONS também publica projeções de corte. Três delas fazem a mesma conta, um balanço hora a hora entre geração e consumo, com premissas diferentes:</p>
+<table class="small">
+  <thead><tr><th></th><th>RT DGL-ONS 0189/2025</th><th>PAR/PEL 2025</th><th>PEN 2026</th></tr></thead>
+  <tbody>
+    <tr><td><b>O que é</b></td><td>relatório do grupo de trabalho sobre cortes, coordenado pelo MME</td><td>plano anual da <b>rede de transmissão</b></td><td>plano anual do <b>suprimento de energia</b></td></tr>
+    <tr><td><b>Publicado</b></td><td>mai/2025</td><td>dez/2025</td><td>jul/2026</td></tr>
+    <tr><td><b>Clima e consumo</b></td><td>um ano-base: 2024</td><td>um ano-base: out/2024 a set/2025</td><td>média de vários cenários</td></tr>
+    <tr><td><b>Piso hidrelétrico</b></td><td>fixo: 29,6% do consumo</td><td>mínimo de cada mês, medido nos dias com corte energético</td><td>"em função do histórico recente"</td></tr>
+    <tr><td><b>Resultado</b></td><td>média anual, 2026–2029</td><td>média anual, 2026–2029</td><td>média <b>mensal</b>, 2027–2030</td></tr>
+  </tbody>
+</table>
+<p>Para 2026, as duas que existem podem ser conferidas com o realizado:</p>
+<table>
+  <thead><tr><th>SIN, 2026 (MW médios)</th><th class="num">RT 0189</th><th class="num">PAR/PEL 2025</th><th class="num">Realizado jan–set</th></tr></thead>
+  <tbody>
+    <tr><td>Corte energético</td><td class="num">845</td><td class="num">2.895</td><td class="num">3.089</td></tr>
+    <tr><td>Corte por confiabilidade</td><td class="num">133</td><td class="num">~210</td><td class="num">885</td></tr>
+    <tr><td><b>Total</b></td><td class="num"><b>978</b> <span class="lose">−75%</span></td><td class="num"><b>~3.100</b> <span class="lose">−21%</span></td><td class="num"><b>3.974</b></td></tr>
+  </tbody>
+</table>
+<ul>
+  <li><b>O PAR/PEL dá 3 vezes o RT 0189</b> porque usa um ano-base mais recente e um piso hidrelétrico medido nos dias de corte, e não um mínimo anual. O próprio PAR/PEL chama isso de aprimoramento sobre o RT 0189. Ele acertou bem o corte energético (−6%), mas subestimou a confiabilidade.</li>
+  <li><b>Para 2027, as duas mais recentes discordam por um fator de 2,4:</b> ~3.480 MW médios no PAR/PEL 2025 e 1.447 no PEN 2026. O PEN declara mais crescimento da demanda, expansão da transmissão e expansão mais lenta de eólica e solar, e faz a média de vários cenários. O ONS não publica uma reconciliação entre os dois planos.</li>
+  <li>As três se declaram <b>limite inferior</b>: são balanços sem as restrições internas da rede.</li>
+  <li>Nenhuma traz projeção <b>mensal</b> para 2026. A primeira projeção mensal de corte do ONS é a do PEN 2026, para 2027 a 2030. 2027 será o primeiro ano em que ela poderá ser testada.</li>
+</ul>
+<div class="callout">
+  <p><b>Contra o que o modelo é comparado</b></p>
+  <ul style="margin-bottom:0">
+    <li><b>PEN 2026, a referência principal:</b> mesmo alvo (corte total do SIN, eólica + solar, energético + confiabilidade), valores mensais e as mesmas premissas de capacidade e consumo que usamos. A diferença entre nós e ele é o método.</li>
+    <li><b>PAR/PEL 2025, secundária:</b> a projeção mais recente para 2026 e 2027, mas só com média anual.</li>
+    <li><b>RT 0189, só como histórico:</b> foi superada pelo PAR/PEL, que o próprio ONS apresenta como aprimoramento.</li>
+    <li><b>Persistência:</b> a previsão mais simples possível, que supõe que cada mês vai repetir o mesmo mês do ano anterior (março de 2026 igual a março de 2025). Não usa modelo nenhum. É a régua ingênua: um modelo que não a vence não vale o trabalho.</li>
+  </ul>
+</div>
+<p class="note">Valores do PAR/PEL lidos das Fig. 6.5 e 6.6; a confiabilidade da solar (~45 MW médios) foi lida da barra, que não tem rótulo. RT 0189: Fig. 5-12. Realizado: restrição do ONS, safra de 13/10/2026.</p>
+
+<!-- 7 -->
+<h2 id="modelo">7. O modelo atual: um balanço horário calibrado</h2>
+<p>A pergunta atual é: <b>qual será o corte médio de cada mês de 2027 no SIN, somando eólica e solar, energético e confiabilidade?</b> É o mesmo alvo do PEN 2026, para que as duas previsões possam ser comparadas mês a mês.</p>
+<p>O modelo atual se chama <b>balanço horário</b>. "Balanço" é a conta de oferta contra demanda de energia: de um lado, o que as usinas podem gerar; do outro, o que o país consome. Ela é feita hora a hora, para o país inteiro. Quando a oferta passa da demanda, a sobra tem de ser cortada. É o mesmo tipo de conta que o ONS faz nas projeções dele, com uma diferença central: o piso de hidrelétricas e térmicas não é suposto, é medido nos dados.</p>
+<p>Para cada hora de cada mês, a conta usa três quantidades:</p>
+<dl class="dl">
+  <dt>Consumo (L)</dt><dd>a carga sem os telhados: o que as grandes usinas precisam atender</dd>
+  <dt>Potencial (V)</dt><dd>quanto as eólicas e solares centralizadas poderiam gerar naquela hora</dd>
+  <dt>Piso (φ × L)</dt><dd>a geração de hidrelétricas e térmicas que continua ligada mesmo quando sobra energia</dd>
+</dl>
+<div class="callout">
+  <p><b>O que é φ (a letra grega "fi").</b> É a fração do consumo que hidrelétricas e térmicas continuam gerando nas horas de sobra, porque não podem ser desligadas: parte delas segura a frequência e a estabilidade da rede, parte tem contrato ou limite técnico. φ = 0,70 quer dizer que 70% do consumo continua sendo atendido por elas mesmo quando sobra vento e sol.</p>
+  <p><b>Exemplo.</b> Numa hora com consumo de 60 GW e φ = 0,70, hidrelétricas e térmicas ocupam 42 GW. Sobram 18 GW de espaço para eólica e solar. Se o vento e o sol permitiriam gerar 25 GW, os 7 GW de diferença são cortados.</p>
+</div>
+<div class="formula">corte = V + φ·L − L, limitado entre 0 e V, e rateado entre eólica e solar pelo potencial</div>
+<p class="small muted">Na conta do exemplo: 25 + 0,70 × 60 − 60 = 7 GW.</p>
+<figure>
+  <div class="fig-title">O corte é o que sobra quando vento, sol e o piso passam do consumo</div>
+  <svg class="chart" id="esquema" viewBox="0 0 760 270" role="img" aria-label="Esquema de um dia: o potencial eólico e solar somado ao piso passa do consumo ao meio-dia, e o excedente é cortado"></svg>
+  <figcaption>Esquema ilustrativo de um dia, sem dados reais. O piso de hidrelétricas e térmicas fica embaixo; o potencial eólico e solar, em cima dele. Onde a soma passa da linha de consumo, a sobra é cortada.</figcaption>
+</figure>
+<h3>O achado que explica a subestimação</h3>
+<p>Ninguém publica φ. Nós o calibramos nos dados: é o valor que faz o corte simulado reproduzir o corte real do período (seção 8). Nas horas de corte de 2024 a 2026, hidrelétricas e térmicas ligadas ficaram entre <b>65% e 73%</b> do consumo sem telhados. O RT 0189 supunha 29,6%. O sistema real é muito menos flexível do que essa premissa, e por isso corta mais. φ vem caindo devagar (~0,73 em 2024, ~0,65 no 3º trimestre de 2026): o ONS passou a reduzir mais as hidrelétricas. Para 2027 não extrapolamos essa queda, o que joga contra a nossa própria tese.</p>
+<h3>Como 2027 é projetado</h3>
+<ul>
+  <li><b>Clima:</b> os perfis horários reais de vento, sol e consumo de 2024, 2025 e 2026 servem de "anos meteorológicos" possíveis para 2027.</li>
+  <li><b>Crescimento:</b> as mesmas premissas do PEN 2026: capacidade eólica e solar mês a mês (curvas digitalizadas da apresentação; solar +6% a +10%, eólica +0,2% a +0,6%), MMGD +11% ao ano e consumo +4,6%. Usar as premissas do PEN faz a comparação isolar o método.</li>
+  <li><b>Piso:</b> φ dos últimos quatro trimestres (0,71 a 0,74).</li>
+  <li><b>Faixa de 90%:</b> reamostragem conjunta de ano-base, φ e semanas dentro de cada mês, 500 vezes.</li>
+</ul>
+
+<!-- 8t -->
+<h2 id="tecnico">8. Resumo técnico: como o problema é modelado no código</h2>
+<p>O modelo de longo prazo está em <code>src/h6_balanco.py</code>, com cerca de 270 linhas de Python (pandas, numpy e scipy). Ele é uma simulação física com <b>um único parâmetro ajustado aos dados</b>, o piso φ. Todo o resto vem dos dados observados e das premissas de crescimento.</p>
+<div class="box">
+  <p><b>Por que não usar aprendizado de máquina aqui.</b> Na fase do dia seguinte usamos (LightGBM). Para o horizonte de um ano ele não serve bem, por três motivos:</p>
+  <ul>
+    <li><b>Poucos exemplos.</b> Com a solar disponível só desde abr/2024, há cerca de 30 meses de histórico. Um modelo de aprendizado de máquina mensal teria uns 30 pontos para aprender, poucos demais.</li>
+    <li><b>O futuro está fora do histórico.</b> Em 2027 haverá mais usinas e mais telhados do que em qualquer mês já visto. Modelos de árvores, como o LightGBM, não extrapolam: para uma capacidade nunca vista, eles repetem o maior valor que conhecem. A auditoria do projeto já tinha apontado esse limite no modelo do dia seguinte.</li>
+    <li><b>A regra física é conhecida.</b> A nota técnica do ONS diz como o corte é feito (a fila e o rateio da seção 2). Escrever essa regra diretamente faz o modelo extrapolar corretamente quando a capacidade cresce, e o que sobra para aprender dos dados cabe num único número, φ.</li>
+  </ul>
+  <p>O aprendizado de máquina ainda pode entrar em partes do problema, como explicar φ a partir das condições do mês ou corrigir a forma mês a mês (seção 9). Qualquer uma dessas ideias seria uma hipótese nova, com pré-registro.</p>
+</div>
+
+<h3>As variáveis, hora a hora no SIN</h3>
+<table class="small">
+  <thead><tr><th>No código</th><th>O que é</th><th>De onde vem</th></tr></thead>
+  <tbody>
+    <tr><td><code>L</code></td><td>consumo que as grandes usinas precisam atender (carga sem MMGD)</td><td>API de carga do ONS</td></tr>
+    <tr><td><code>carga_global</code>, <code>mmgd</code></td><td>consumo total e geração estimada dos telhados; L = carga global − MMGD</td><td>API de carga do ONS</td></tr>
+    <tr><td><code>V_EOL</code>, <code>V_UFV</code></td><td>potencial eólico e solar centralizado: geração verificada + energia cortada</td><td>restrição eólica e solar do ONS</td></tr>
+    <tr><td><code>real</code></td><td>corte realizado: energético (ENE) + confiabilidade (CNF), eólica + solar</td><td>restrição do ONS</td></tr>
+    <tr><td><code>cap</code></td><td>capacidade instalada eólica, solar e de MMGD, mês a mês</td><td>cadastro do ONS; GD da ANEEL, com o atraso de registro corrigido</td></tr>
+  </tbody>
+</table>
+<p>As tabelas meia-horárias e por subsistema são somadas no SIN e agregadas por hora, de abr/2024 em diante (quando começa a série solar).</p>
+
+<h3>A calibração do piso φ</h3>
+<p>A função <code>corte()</code> aplica a regra hora a hora: corte = V + φ·L − L, limitado entre 0 e V, e rateado entre eólica e solar pelo potencial. A função <code>calibrar()</code> procura, com um método de busca de raiz (<code>brentq</code>, entre 0,2 e 1,2), o único φ que faz a <b>soma do corte simulado igualar a soma do corte realizado</b> numa janela. A calibração é feita trimestre a trimestre (<code>phis_trimestrais()</code>), o que dá quatro valores de φ por ano; a variação entre eles entra na incerteza.</p>
+<p><b>É aqui que a confiabilidade entra.</b> O corte realizado usado na calibração soma o energético e o de confiabilidade. Então φ não é só o piso físico de hidrelétricas e térmicas: é o piso <i>efetivo</i> que reproduz todo o corte, inclusive o causado por limites de rede. O modelo não representa a rede; ele absorve o efeito médio dela nesse único número.</p>
+
+<h3>Da calibração à previsão</h3>
+<ol>
+  <li><b>Anos-base.</b> Para cada mês previsto, pega-se o mesmo mês de cada ano observado (por exemplo, março de 2024, 2025 e 2026), hora a hora. Cada um é um "clima possível".</li>
+  <li><b>Escala.</b> Cada ano-base é ajustado ao ano previsto: o potencial é multiplicado pela razão entre a capacidade prevista e a daquele mês-base; a carga global e a MMGD, pelos seus fatores de crescimento. A carga sem telhados é recalculada.</li>
+  <li><b>Simulação.</b> Para cada combinação de ano-base e φ, a regra gera o corte hora a hora, agregado por semana.</li>
+  <li><b>Mediana e faixa.</b> A previsão central é a média de todas as combinações. A faixa de 90% vem de 500 sorteios com reposição de ano-base, φ e semanas do mês (<code>projetar()</code>).</li>
+</ol>
+
+<h3>As premissas: a mesma regra no teste e na previsão</h3>
+<p>Para prever um ano, o modelo precisa saber quantas usinas e quantos telhados vão existir e quanto o país vai consumir. Ele não estima isso: são <b>entradas</b>. Para o futuro, a única fonte são as projeções oficiais. A regra é a mesma no teste e na previsão: <b>usar a projeção oficial que existia na data em que a previsão é feita</b>. No teste de 2026, fingimos estar no fim de 2025 e usamos só o que tinha sido publicado até então; na previsão de 2027, usamos o que está publicado hoje.</p>
+<table class="small">
+  <thead><tr><th>Entrada</th><th>Teste de 2026 (como no fim de 2025)</th><th>Previsão de 2027 (hoje)</th></tr></thead>
+  <tbody>
+    <tr><td>Consumo</td><td>PLAN 2026–2030 (dez/2025): +4,6%</td><td>PEN 2026: +4,6%</td></tr>
+    <tr><td>Eólica e solar</td><td>do nível de dez/2025 até o do PAR/PEL 2025 para 2026 (34,8 e 23,0 GW)</td><td>crescimento mês a mês do PEN 2026 sobre o nível de set/2026</td></tr>
+    <tr><td>MMGD</td><td>tendência dos 12 meses anteriores, a partir do último mês completo da ANEEL</td><td>+11% ao ano (PEN 2026)</td></tr>
+    <tr><td>φ</td><td>os quatro trimestres de 2025</td><td>os últimos quatro trimestres (0,71 a 0,74)</td></tr>
+  </tbody>
+</table>
+<p>Uma previsão pode errar por dois motivos: o modelo é ruim, ou as entradas estavam erradas (por exemplo, entraram menos usinas do que o ONS projetava). Para separar os dois, o teste foi rodado duas vezes:</p>
+<ul>
+  <li><b>Previsão completa:</b> com as projeções do fim de 2025, como seria na vida real. Mede o erro total.</li>
+  <li><b>Só o método:</b> dando ao modelo a capacidade que de fato foi instalada em 2026, como se as projeções tivessem acertado. Mede só o erro do modelo.</li>
+</ul>
+<p>As duas versões deram quase o mesmo resultado (+1% e −2% na média; seção 9). Então, em 2026, as premissas erradas pesaram pouco. Para aplicar o crescimento oficial sobre os nossos números, conferimos que a nossa contagem de usinas bate com a oficial em dez/2025: 33.662 MW eólicos contra 33.657 MW na série do ONS.</p>
+
+<h3>O que não está no modelo</h3>
+<p class="muted">A rede por dentro e os limites de exportação; a hidrologia do ano (chuva e reservatórios); a inflexibilidade das térmicas separada do piso; mudanças de regra de operação do ONS. Tudo isso entra só pelo efeito médio que φ captura.</p>
+
+<!-- 8 -->
+<h2 id="teste2026">9. Teste em 2026: acerta o nível do ano, perde para a persistência no mês a mês</h2>
+<p>2026 é o único ano que dá para testar: a série solar só começa em abr/2024, e a calibração precisa de um ano completo (2025). O modelo foi calibrado em 2025 e usado para prever jan–set/2026 só com o que se sabia no fim de 2025 (modo "previsão completa", seção 8).</p>
+<figure>
+  <div class="fig-title">Previsão mensal contra o realizado, 2026</div>
+  <div class="legend"><span style="--c:var(--series-1)">nossa previsão (mediana e faixa de 90%)</span><span class="diamond" style="--c:var(--ink)">realizado</span><span class="line" style="--c:var(--ink-3)">persistência (mesmo mês de 2025)</span><span class="nolegend">as projeções do ONS para 2026 só têm média anual (abaixo)</span></div>
+  <svg class="chart" id="chart-2026" viewBox="0 0 760 290" role="img" aria-label="2026: previsão do balanço mês a mês contra o realizado e a persistência"></svg>
+  <div class="annual" id="annual-2026"></div>
+  <figcaption>MW médios, SIN, eólica + solar, energético + confiabilidade. Média dos 9 meses.</figcaption>
+</figure>
+<table>
+  <thead><tr><th>jan–set/2026</th><th class="num">Erro na média</th><th class="num">Erro mensal médio</th><th class="num">Meses na faixa de 90%</th></tr></thead>
+  <tbody>
+    <tr><td><b>Balanço, previsão completa</b> (premissas do fim de 2025)</td><td class="num">+1%</td><td class="num">37%</td><td class="num">5 de 9</td></tr>
+    <tr><td>Balanço, só o método (capacidade real de 2026)</td><td class="num">−2%</td><td class="num">35%</td><td class="num">6 de 9</td></tr>
+    <tr><td>Persistência: o mesmo mês de 2025</td><td class="num">−20%</td><td class="num"><b>23%</b></td><td class="num">—</td></tr>
+    <tr><td>ONS · PAR/PEL 2025 (dez/2025)</td><td class="num">−21%</td><td class="num">sem valores mensais</td><td class="num">—</td></tr>
+    <tr><td>ONS · RT 0189 (mai/2025)</td><td class="num">−75%</td><td class="num">sem valores mensais</td><td class="num">—</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li><b>O nível do ano é o ponto forte.</b> O balanço erra 1% na média; a persistência e a projeção mais recente do ONS erram cerca de 20%, porque não capturam o crescimento do corte.</li>
+  <li><b>O mês a mês é o ponto fraco.</b> A persistência erra menos em cada mês (23% contra 37% de erro médio). O balanço reaproveita o clima de anos-base, e o clima de um mês específico não se repete: janeiro de 2026, por exemplo, teve seis vezes o corte de janeiro de 2025.</li>
+  <li><b>O que isso sugere</b> (não testado): combinar o nível anual do balanço com a forma mensal do ano anterior. Isso só pode entrar com pré-registro, antes do congelamento de dezembro.</li>
+  <li><b>Correções feitas no caminho, registradas no vault:</b> uma versão usava o vento real de 2026 (vazamento) e outra, o crescimento real do consumo; as duas foram corrigidas.</li>
+</ul>
+
+<!-- 9 -->
+<h2 id="proj2027">10. Projeção de 2027: acima das duas projeções do ONS</h2>
+<figure>
+  <div class="fig-title">2027 mês a mês: nossa previsão contra o PEN 2026</div>
+  <div class="legend"><span style="--c:var(--series-1)">nossa previsão (mediana e faixa de 90%)</span><span class="line" style="--c:var(--series-2)">PEN 2026</span><span class="nolegend">o PAR/PEL só tem média anual (abaixo)</span></div>
+  <svg class="chart" id="chart-2027" viewBox="0 0 760 290" role="img" aria-label="Projeção mensal do corte do SIN em 2027: balanço contra PEN 2026"></svg>
+  <div class="annual" id="annual-2027"></div>
+  <figcaption>Projeção preliminar (versão de 16/10/2026), ainda não congelada. MW médios.</figcaption>
+</figure>
+<ul>
+  <li>Média de 2027: <b>4.643 MW médios</b> (faixa de 90% de 2.955 a 6.477). O PEN 2026 fica abaixo da nossa faixa em 11 de 12 meses; a exceção é outubro.</li>
+  <li>O PAR/PEL 2025 (~3.480) fica dentro da nossa faixa anual, mais perto de nós do que do PEN.</li>
+  <li>O PEN projeta, para jan–abr/2027, cerca de 8 vezes menos corte que o realizado nos mesmos meses de 2026.</li>
+</ul>
+<h3>A conclusão depende da premissa de capacidade?</h3>
+<table>
+  <thead><tr><th>Premissa de capacidade</th><th class="num">Média 2027</th><th class="num">Faixa de 90%</th><th class="num">Meses com o PEN abaixo da faixa</th></tr></thead>
+  <tbody>
+    <tr><td><b>Crescimento relativo do PEN mês a mês (adotada)</b></td><td class="num">4.600</td><td class="num">2.921–6.425</td><td class="num">11 de 12</td></tr>
+    <tr><td>Nível absoluto do PEN</td><td class="num">4.784</td><td class="num">2.992–6.743</td><td class="num">12 de 12</td></tr>
+    <tr><td>Sem expansão</td><td class="num">4.129</td><td class="num">2.527–5.882</td><td class="num">10 de 12</td></tr>
+  </tbody>
+</table>
+<p class="note">Sensibilidade calculada antes da correção do atraso da MMGD; com a correção, a premissa adotada dá 4.643. Mesmo sem nenhuma usina nova, o balanço fica muito acima do PEN.</p>
+
+<!-- 10 -->
+<h2 id="avaliacao">11. Avaliação da qualidade e uso em uma produção hipotética</h2>
+<p>O projeto é um estudo, não um produto em operação. Mesmo assim, vale descrever duas coisas: como julgar a qualidade com o que já existe, e como o modelo seria avaliado e mantido se uma empresa o usasse.</p>
+
+<h3>Com o que temos hoje</h3>
+<ul>
+  <li><b>Um único ano de teste.</b> 2026 (9 meses) é o único ano em que o modelo pode ser conferido sem usar o futuro. O resultado está na seção 9: bom no nível anual, pior que a persistência no mês a mês.</li>
+  <li><b>Métricas.</b> Erro na média anual; erro mensal, em % e em MW médios; meses dentro da faixa de 90%; e viés, isto é, se o modelo erra sistematicamente para cima ou para baixo.</li>
+  <li><b>Réguas.</b> Persistência, PAR/PEL 2025 e RT 0189 em 2026; PEN 2026, PAR/PEL 2025 e persistência em 2027.</li>
+  <li><b>Teste formal já marcado.</b> A previsão de 2027 será congelada em dez/2026, com dados até nov/2026, script com trava de data, hash e tag no git. Ela será julgada em jan/2028: o critério principal é em quantos dos 12 meses o nosso erro é menor que o do PEN 2026 (teste de sinal; 10 de 12 → p ≈ 0,02). Os secundários são o erro anual contra o PEN e o PAR/PEL, a cobertura da faixa e a comparação com a persistência.</li>
+</ul>
+<div class="callout"><p><b>Previsão registrada antes de qualquer dado de 2027:</b> o corte realizado ficará acima do PEN 2026 na maioria dos meses.</p></div>
+
+<h3>Se o modelo fosse para produção (hipotético)</h3>
+<p>O uso natural seria por geradores e comercializadoras de energia: estimar quanto da produção será cortada nos próximos 12 meses, para precificar contratos e medir o risco de receita de uma usina. A avaliação e a manutenção seguiriam este desenho:</p>
+<table class="small">
+  <thead><tr><th>Etapa</th><th>Como seria</th></tr></thead>
+  <tbody>
+    <tr><td><b>Produto</b></td><td>previsão dos próximos 12 meses, mês a mês, com faixa de 90%, reemitida todo mês (horizonte móvel)</td></tr>
+    <tr><td><b>Rotina mensal</b></td><td>baixar os dados do ONS do mês fechado; recalibrar φ nos últimos quatro trimestres; atualizar as premissas quando sair um PEN, PAR/PEL ou PLAN novo; registrar a previsão com hash antes do mês começar</td></tr>
+    <tr><td><b>Monitoramento</b></td><td>para cada mês fechado: erro contra o realizado, se caiu na faixa e o viés acumulado; em 12 meses móveis: cobertura da faixa (meta de ao menos 9 de 12) e erro anual</td></tr>
+    <tr><td><b>Réguas permanentes</b></td><td>o modelo só se justifica enquanto vencer, em 12 meses móveis, a persistência e a projeção oficial vigente do ONS. O modelo em uso é o "campeão", e qualquer alternativa é um "desafiante" que precisa vencê-lo</td></tr>
+    <tr><td><b>Alarmes</b></td><td>três meses seguidos fora da faixa; φ fora da faixa histórica (0,6 a 0,8); revisão grande nos dados do ONS ou da ANEEL; mudança de regra de operação (por exemplo, uma nova nota técnica sobre excedentes)</td></tr>
+    <tr><td><b>Ações</b></td><td>revisar a calibração e as premissas; registrar toda mudança de método antes de usá-la, numa nova versão do modelo</td></tr>
+    <tr><td><b>Qualidade dos dados</b></td><td>as checagens que já existem: impressão digital de cada arquivo, conservação de massa, detecção de meses republicados e correção do atraso da ANEEL</td></tr>
+  </tbody>
+</table>
+
+<!-- 11 -->
+<h2 id="limites">12. Limitações</h2>
+<ul>
+  <li><b>O mês a mês é ruidoso.</b> O erro mensal médio no teste foi de 37%, e a persistência fez melhor (23%). O modelo é confiável na média do ano, não num mês isolado.</li>
+  <li><b>O piso é uma única fração do consumo.</b> O balanço não representa a rede por dentro; a confiabilidade entra só pelo efeito médio absorvido na calibração de φ (seção 8).</li>
+  <li><b>As premissas são externas.</b> Capacidade e consumo vêm de projeções oficiais. Se elas errarem, a previsão erra junto, e na comparação com o PEN os dois erram do mesmo jeito.</li>
+  <li><b>Pouca amostra.</b> Só 2026 pôde ser testado (9 meses), e 2027 dará 12 meses: poucos pontos para distinguir métodos com segurança.</li>
+  <li><b>As projeções do ONS se declaram limite inferior.</b> Vencê-las mostra que esse limite está longe do provável, não que o ONS fez a conta errada nos próprios termos.</li>
+</ul>
+
+<footer>
+  <b>Fontes</b>
+  <ul>
+    <li>ONS, dados abertos: restrição eólica e solar, balanço, carga (API), EAR, capacidade (dados.ons.org.br)</li>
+    <li><a href="https://www.ons.org.br/AcervoDigitalDocumentosEPublicacoes/RT%20DGL-ONS%200189-2025%20-%20GT%20Curtailment%20rev1.pdf">RT DGL-ONS 0189/2025</a> · <a href="https://www.ons.org.br/AcervoDigitalDocumentosEPublicacoes/Revista%20PARPEL%202025-VF.pdf">PAR/PEL 2025</a> · <a href="https://www.ons.org.br/AcervoDigitalDocumentosEPublicacoes/Apresenta%C3%A7%C3%A3o%20resultados%20PEN%202026%20-%20Agentes.pdf">PEN 2026</a> · <a href="https://www.ons.org.br/AcervoDigitalDocumentosEPublicacoes/PEN%202025%20-%20VF.pdf">PEN 2025</a></li>
+    <li><a href="https://www.ons.org.br/AcervoDigitalDocumentosEPublicacoes/Nota%20T%C3%A9cnica%20-%20Previs%C3%A3o%20de%20Carga%20para%20o%20Planejamento%20Anual%20da%20Opera%C3%A7%C3%A3o%20Energ%C3%A9tica%20-%202026-2030.pdf">Previsão de carga PLAN 2026–2030 (ONS, EPE, CCEE)</a> · NT-ONS DOP 0022/2025</li>
+    <li>Volt Robotics, via O Povo, 17/09/2026 · CCEE, PLD horário</li>
+    <li>Todas as decisões, testes e correções estão registrados no vault do projeto (<code>insights/</code>).</li>
+  </ul>
+</footer>
+</main>
+
+<script>
+(function () {
+  document.getElementById('theme').onclick = () => {
+    const r = document.documentElement;
+    const dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    r.dataset.theme = dark ? 'light' : 'dark';
+  };
+  const tip = document.getElementById('tip');
+  function bindTip(el, html) {
+    el.addEventListener('mousemove', e => {
+      tip.innerHTML = html;
+      tip.style.opacity = 1;
+      tip.style.left = Math.min(e.clientX + 12, innerWidth - 270) + 'px';
+      tip.style.top = (e.clientY + 12) + 'px';
+    });
+    el.addEventListener('mouseleave', () => { tip.style.opacity = 0; });
+  }
+  const NS = 'http://www.w3.org/2000/svg';
+  function el(tag, attrs, parent) {
+    const n = document.createElementNS(NS, tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function txt(parent, x, y, s, attrs) {
+    const t = el('text', Object.assign({ x, y, 'font-size': 12, fill: 'var(--ink-3)' }, attrs || {}), parent);
+    t.textContent = s;
+    return t;
+  }
+  const br = v => v.toLocaleString('pt-BR');
+  const fmt = v => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+
+  // Corte eólico por semestre
+  (function () {
+    const svg = document.getElementById('chart-sem');
+    const data = [['2023 S1', 1.0], ['2023 S2', 5.9], ['2024 S1', 4.1], ['2024 S2', 11.9], ['2025 S1', 14.7], ['2025 S2', 23.8], ['2026 S1', 17.5], ['2026 S2*', 24.6]];
+    const L = 44, R = 748, T = 16, B = 214, max = 30;
+    const y = v => B - v / max * (B - T);
+    [0, 10, 20, 30].forEach(t => {
+      el('line', { x1: L, x2: R, y1: y(t), y2: y(t), stroke: 'var(--rule)' }, svg);
+      txt(svg, L - 8, y(t) + 4, t + '%', { 'text-anchor': 'end' });
+    });
+    const step = (R - L) / data.length, w = step * 0.56;
+    data.forEach(([lab, v], k) => {
+      const cx = L + step * (k + 0.5), top = y(v), r = Math.min(4, B - top);
+      const d = `M${cx - w / 2},${B} V${top + r} Q${cx - w / 2},${top} ${cx - w / 2 + r},${top} H${cx + w / 2 - r} Q${cx + w / 2},${top} ${cx + w / 2},${top + r} V${B} Z`;
+      const bar = el('path', { d, fill: 'var(--series-1)' }, svg);
+      const hit = el('rect', { x: cx - step / 2, y: T, width: step, height: B - T, fill: 'transparent' }, svg);
+      bindTip(hit, `<b>${lab}</b><br>${fmt(v)}% do potencial eólico do NE`);
+      hit.addEventListener('mouseenter', () => bar.setAttribute('opacity', 0.8));
+      hit.addEventListener('mouseleave', () => bar.setAttribute('opacity', 1));
+      if (k === 3 || k === 5 || k === 7) txt(svg, cx, top - 6, fmt(v), { 'text-anchor': 'middle', 'font-weight': 600, fill: 'var(--ink)' });
+      txt(svg, cx, B + 18, lab, { 'text-anchor': 'middle', fill: 'var(--ink-2)', 'font-size': 12.5 });
+    });
+    el('line', { x1: L, x2: R, y1: B, y2: B, stroke: 'var(--ink-3)' }, svg);
+  })();
+
+  // Esquema do balanço (ilustrativo)
+  (function () {
+    const svg = document.getElementById('esquema');
+    const L0 = 40, R0 = 740, T = 18, B = 228, H = 24;
+    const X = h => L0 + h / H * (R0 - L0);
+    const Y = v => B - v * (B - T);
+    const hrs = Array.from({ length: 97 }, (_, i) => i / 4);
+    const load = h => 0.62 + 0.10 * Math.sin((h - 9) / 24 * 2 * Math.PI) - 0.07 * Math.exp(-((h - 12.5) ** 2) / 8) + 0.12 * Math.exp(-((h - 19.5) ** 2) / 6);
+    const floor = h => 0.5 * load(h);
+    const sun = h => Math.max(0, Math.sin((h - 6) / 12 * Math.PI)) * 0.42;
+    const wind = h => 0.12 + 0.06 * Math.cos((h - 2) / 24 * 2 * Math.PI);
+    const pot = h => wind(h) + sun(h);
+    const area = (lo, hi) => 'M' + hrs.map(h => `${X(h)},${Y(hi(h))}`).join(' L') + ' L' + hrs.slice().reverse().map(h => `${X(h)},${Y(lo(h))}`).join(' L') + ' Z';
+    el('path', { d: area(() => 0, floor), fill: 'var(--ink-3)', 'fill-opacity': 0.28 }, svg);
+    el('path', { d: area(floor, h => floor(h) + pot(h)), fill: 'var(--series-1)', 'fill-opacity': 0.28 }, svg);
+    el('path', { d: area(h => Math.min(load(h), floor(h) + pot(h)), h => Math.max(load(h), floor(h) + pot(h))), fill: 'none' }, svg);
+    // excedente (corte)
+    const cut = 'M' + hrs.map(h => `${X(h)},${Y(Math.max(load(h), floor(h) + pot(h)))}`).join(' L') + ' L' + hrs.slice().reverse().map(h => `${X(h)},${Y(load(h))}`).join(' L') + ' Z';
+    el('path', { d: cut, fill: 'var(--series-2)', 'fill-opacity': 0.75 }, svg);
+    el('polyline', { points: hrs.map(h => `${X(h)},${Y(load(h))}`).join(' '), fill: 'none', stroke: 'var(--ink)', 'stroke-width': 2 }, svg);
+    el('line', { x1: L0, x2: R0, y1: B, y2: B, stroke: 'var(--ink-3)' }, svg);
+    [0, 6, 12, 18, 24].forEach(h => txt(svg, X(h), B + 18, h + 'h', { 'text-anchor': 'middle', fill: 'var(--ink-2)' }));
+    txt(svg, X(1), Y(0.12), 'piso: hidrelétricas e térmicas ligadas (φ × consumo)', { fill: 'var(--ink)', 'font-size': 12.5 });
+    txt(svg, X(1), Y(floor(1) + pot(1) / 2) + 4, 'potencial eólico + solar, empilhado sobre o piso', { fill: 'var(--ink)', 'font-size': 12.5 });
+    txt(svg, X(19.6), Y(load(19.6)) - 10, 'consumo sem telhados (L)', { 'text-anchor': 'middle', fill: 'var(--ink)', 'font-size': 12.5, 'font-weight': 600 });
+    txt(svg, X(12.4), Y(floor(12.4) + pot(12.4)) - 10, 'corte: o que passa do consumo', { 'text-anchor': 'middle', fill: 'var(--series-2)', 'font-size': 12.5, 'font-weight': 600 });
+  })();
+
+  // Gráficos mensais com faixa
+  function banda(id, meses, ano, med, lo, hi, ons, onsNome, real, onsCor) {
+    const oc = onsCor || 'var(--series-2)';
+    const svg = document.getElementById(id);
+    const L = 56, R = 748, T = 14, B = 252, max = 11000;
+    const y = v => B - v / max * (B - T);
+    [0, 2000, 4000, 6000, 8000, 10000].forEach(t => {
+      el('line', { x1: L, x2: R, y1: y(t), y2: y(t), stroke: 'var(--rule)' }, svg);
+      txt(svg, L - 8, y(t) + 4, br(t), { 'text-anchor': 'end' });
+    });
+    const n = meses.length, step = (R - L) / n, X = k => L + step * (k + 0.5);
+    if (ons) el('polyline', { points: ons.map((v, k) => `${X(k)},${y(v)}`).join(' '), fill: 'none', stroke: oc, 'stroke-width': 2, 'stroke-linejoin': 'round' }, svg);
+    meses.forEach((m, k) => {
+      const x = X(k);
+      if (ons) el('circle', { cx: x, cy: y(ons[k]), r: 4, fill: oc, stroke: 'var(--bg)', 'stroke-width': 2 }, svg);
+      el('line', { x1: x, x2: x, y1: y(lo[k]), y2: y(hi[k]), stroke: 'var(--series-1)', 'stroke-width': 2, 'stroke-linecap': 'round' }, svg);
+      el('line', { x1: x - 6, x2: x + 6, y1: y(lo[k]), y2: y(lo[k]), stroke: 'var(--series-1)', 'stroke-width': 2 }, svg);
+      el('line', { x1: x - 6, x2: x + 6, y1: y(hi[k]), y2: y(hi[k]), stroke: 'var(--series-1)', 'stroke-width': 2 }, svg);
+      el('circle', { cx: x, cy: y(med[k]), r: 5, fill: 'var(--series-1)', stroke: 'var(--bg)', 'stroke-width': 2 }, svg);
+      if (real) el('path', { d: `M${x + 14} ${y(real[k]) - 6}l6 6l-6 6l-6 -6z`, fill: 'var(--ink)', stroke: 'var(--bg)', 'stroke-width': 1.5 }, svg);
+      txt(svg, x, B + 18, m, { 'text-anchor': 'middle', fill: 'var(--ink-2)', 'font-size': 12.5 });
+      const hit = el('rect', { x: x - step / 2, y: T, width: step, height: B - T, fill: 'transparent' }, svg);
+      let h = `<b>${m}/${ano}</b><br>Nossa previsão: ${br(med[k])} MWmed<br>Faixa 90%: ${br(lo[k])}–${br(hi[k])}`;
+      if (real) h += `<br>Realizado: ${br(real[k])}`;
+      if (ons) h += `<br>${onsNome}: ${br(ons[k])}`;
+      bindTip(hit, h);
+    });
+    el('line', { x1: L, x2: R, y1: B, y2: B, stroke: 'var(--ink-3)' }, svg);
+    txt(svg, L, T - 2, 'MW médios', { 'font-size': 11.5 });
+  }
+  function anual(id, titulo, rows, max) {
+    const box = document.getElementById(id);
+    box.innerHTML = `<div class="annual-t">${titulo}</div>` + rows.map(([n, v, c, e, approx]) =>
+      `<div class="annual-r"><span class="annual-n">${n}</span><span class="annual-b"><i style="width:${v / max * 100}%;background:${c}"></i></span><span class="annual-v">${approx ? '~' : ''}${br(v)}${e ? ' <em>' + e + '</em>' : ''}</span></div>`).join('');
+  }
+  banda('chart-2026', ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set'], 2026,
+    [837, 2137, 2242, 1394, 3300, 4554, 5495, 7539, 8313],
+    [201, 1506, 1246, 741, 1835, 3080, 4178, 5882, 6573],
+    [1569, 2780, 3369, 2538, 4953, 5862, 6830, 9423, 10098],
+    [540, 1114, 1936, 1546, 3196, 3107, 4331, 5764, 6803], 'Persistência (2025)',
+    [3294, 1094, 2110, 3133, 3748, 3196, 5704, 6718, 6523], 'var(--ink-3)');
+  anual('annual-2026', 'Média de jan–set/2026, MW médios', [
+    ['ONS · RT 0189', 978, 'var(--ink-2)', '−75%'],
+    ['ONS · PAR/PEL 2025', 3100, 'var(--series-3)', '−21%', true],
+    ['Persistência (2025)', 3149, 'var(--ink-3)', '−20%'],
+    ['Nossa previsão', 3979, 'var(--series-1)', '+1%'],
+    ['Realizado', 3947, 'var(--ink)', '']], 4800);
+  banda('chart-2027', ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'], 2027,
+    [2795, 2518, 2412, 2285, 4080, 4873, 5939, 7847, 7884, 6657, 4839, 3587],
+    [726, 1197, 1415, 1094, 2148, 3375, 4245, 6000, 5887, 3478, 3254, 2639],
+    [4908, 3704, 4021, 3543, 5567, 6298, 7499, 9907, 10142, 10560, 6916, 4661],
+    [550, 350, 212, 329, 1133, 1383, 1657, 2651, 3233, 3466, 1485, 914], 'PEN 2026');
+  anual('annual-2027', 'Média de 2027, MW médios', [
+    ['ONS · PEN 2026', 1447, 'var(--series-2)', ''],
+    ['ONS · PAR/PEL 2025', 3480, 'var(--series-3)', '', true],
+    ['Nossa previsão', 4643, 'var(--series-1)', '']], 4800);
+})();
+</script>
+</body>
+</html>
