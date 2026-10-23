@@ -1,35 +1,44 @@
-# PCD2
+# PCD2: curtailment de eólica e solar no Brasil (ONS)
 
-Projeto de regressão para explicar/prever a inadimplência e os pedidos de
-recuperação judicial no setor sucroenergético (usinas de açúcar) do interior
-de São Paulo, a partir de Selic, câmbio, preço de commodities e custo de
-insumos — com defasagens (lags) nas variáveis macroeconômicas.
+Projeto da disciplina SSC0957 (Prática em Ciência de Dados II). Prevê o corte de geração eólica e solar (curtailment) com dados abertos do ONS. A fase do dia seguinte (modelo v2.0) está encerrada; o foco atual é o corte mensal do SIN em 2027 por um balanço horário calibrado (`src/h6_balanco.py`), comparado com as projeções do ONS (PEN 2026, PAR/PEL 2025).
 
-## Estrutura
+- **Visão geral:** `relatorio_curtailment_ons.html` (relatório contínuo) e `apresentacao_curtailment_ons.html` (slides).
+- **Onde paramos:** `insights/Ponto de retomada.md`.
+- **Decisões, testes e quebras da fonte:** vault Obsidian em `insights/` (comece por `00 - Índice.md` e `Registro de testes.md`).
 
-```
-data/
-  raw/         dados exatamente como baixados das fontes originais
-  processed/   dados já limpos/mesclados, gerados pelos notebooks
-notebooks/
-  01_exploracao.ipynb       primeiro reconhecimento de cada fonte
-  02_limpeza_e_merge.ipynb  gera o dataset mensal único (target + features + lags)
-  03_modelagem.ipynb        OLS / Ridge / Lasso / VAR
-  04_simulador.ipynb        protótipo do simulador (Streamlit)
-src/
-  etl.py       um parser por fonte bruta (load_selic, load_cepea, load_custos_conab_sp etc.)
+## Configurar em outra máquina
+
+```bash
+git clone git@github.com:lauranttm/PCD2.git && cd PCD2
+python3.12 -m venv .venv
+.venv/bin/pip install -r requirements.txt
 ```
 
-## Ambiente
+Os dados não ficam no git (o maior arquivo tem ~200 MB). Restaure o pacote de dados na raiz do projeto, com as pastas:
+
+| Pasta | O que é | Pode ser refeita? |
+|---|---|---|
+| `holdout_2026-10/` | safra de 13/10/2026; é a que a H6.3 lê (`holdout_2026-10/clean/`) | só em parte: o ONS republica meses antigos |
+| `arquivo_ons/` | cópias diárias dos insumos do ONS para a janela prospectiva | **não**: cada coleta só existe naquela data |
+| `data_raw/`, `data_clean/` | safra do backtest do v2.0 | só em parte; a proveniência está em `data_raw/_manifest.csv` |
+| `data_clean_backtest_2026-09-30/` | retrato congelado do backtest do v2.0 | não |
+
+Sem o pacote, dá para baixar uma safra nova (`src/etl_ons.py`, `src/tratamento.py`), mas os números não vão bater exatamente com os registrados.
+
+## Rodar o modelo atual
+
+```bash
+.venv/bin/python src/h6_balanco.py --projetar                # projeção preliminar de 2027
+.venv/bin/python src/h6_balanco.py --retroteste --completo   # teste de 2026 com as premissas do fim de 2025
+.venv/bin/python src/h6_balanco.py --retroteste              # teste de 2026 com a capacidade real (só o método)
+```
+
+## Arquivador diário (janela prospectiva até 15/04/2027)
+
+`src/arquivador_ons.py` guarda, três vezes ao dia, os insumos do ONS que existiam na véspera de cada dia. Ele deve rodar em **uma única máquina**, pelo cron (21h00, 23h35 e 08h00):
 
 ```
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
+0 21 * * * cd <caminho>/PCD2 && <caminho>/PCD2/.venv/bin/python <caminho>/PCD2/src/arquivador_ons.py >> <caminho>/PCD2/arquivo_ons/cron.log 2>&1
 ```
 
-## Fontes de dados
-
-Ver anotações do projeto para a lista completa de fontes e a tese do modelo
-(Selic/câmbio/preço de commodity/custo de insumo defasados prevendo
-inadimplência/recuperação judicial com 12-18 meses de antecedência).
+O escopo antigo do projeto (agronegócio) foi arquivado fora do git, em `old/`, e continua disponível no histórico.
