@@ -1,6 +1,6 @@
 # Ponto de retomada
 
-> Atualizado em 16/10/2026. Último commit: `0862b7e` (sem push). Para retomar, peça ao Claude: **"leia insights/Ponto de retomada.md e siga de onde paramos"**.
+> Atualizado em 22/10/2026. Último commit: `0862b7e` (sem push). Para retomar, peça ao Claude: **"leia insights/Ponto de retomada.md e siga de onde paramos"**.
 
 ## Onde estamos
 **H6.3: balanço horário calibrado, em desenvolvimento** ([[H6.3 - Balanço horário calibrado (desenvolvimento)]]).
@@ -15,6 +15,13 @@ Confirmar a **proposta de congelamento e avaliação** que está no fim da nota 
 3. Avaliação em jan/2028: teste de sinal unilateral do |erro| mensal contra o PEN (primário); erro anual, cobertura ≥ 9/12 e a previsão registrada na H6 (secundários); safra fixa em 31/01/2028; controle sem decisão em jul/2027.
 
 Depois de confirmada: escrever o código de congelamento (com trava de data, só roda a partir de dez/2026) e o roteiro de avaliação. **A execução do congelamento fica para dez/2026**, com dados até nov/2026.
+
+## Feito em 21–22/10 (sem commit)
+- Apresentação nova em `apresentacao_curtailment_ons.html` (substitui o .pptx) e dois docs no Claude: "Guia dos slides" e "Hipóteses testadas".
+- H6.3 **v4.1**: o retroteste usa a carga projetada do PLAN 2026-2030 (dez/2025) no lugar da realizada → erro anual −2%, MAPE 35%, 6 de 9 meses na faixa.
+- Retroteste em dois modos (`--retroteste` e `--retroteste --completo`): previsão completa com premissas do fim de 2025 dá +1% na média, MAPE 37%, 5 de 9. **A persistência (mesmo mês de 2025) tem MAPE de 23%: vence o balanço no mês a mês.** Ideia a pré-registrar antes de dez/2026: nível do balanço + forma mensal do ano anterior.
+- Relatório contínuo em `relatorio_curtailment_ons.html` (substitui a apresentação para leitura).
+- Achado: o **PAR/PEL 2025** (dez/2025) projetou ~3.100 MWmed para 2026 (−21% no total; −6% no energético). O "fator de 3 a 4" vale só para o RT 0189. Para 2027, PAR/PEL ~3.480 contra PEN 1.447. Decisão da usuária: o PAR/PEL 2025 entra como segundo baseline (anual) da avaliação da H6.3. Ver o adendo na nota da H6.
 
 ## Outras tarefas abertas (plano pós-auditoria)
 - A4–A9, N1, N3–N6 (ver o doc do plano de 46 tarefas e o PDF `Plano de ação pós-auditoria — Curtailment ONS.pdf` na raiz).

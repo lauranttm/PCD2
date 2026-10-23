@@ -61,3 +61,21 @@ Com no máximo cinco eventos e desfechos incompletos, **não dá para calcular o
 3. **Próximo (H6.3):** um modelo de **corte mensal do SIN para 2027**, pré-registrado e **congelado antes de jan/2027**, comparado com o PEN 2026 mês a mês. A avaliação fica em jan/2028.
 
 Fontes das notícias sobre os avisos: [Cenário Energia, 25/09/2026](https://cenarioenergia.com.br/2026/09/25/ons-aponta-probabilidade-media-para-acionamento-de-plano-de-gestao-de-excedentes-no-sin/), [Movimento Econômico, 27/08/2026](https://movimentoeconomico.com.br/economia/energia/2026/08/27/terceiro-corte-de-energia-em-2026-pode-ocorrer-no-domingo-indica-ons/), [TAG Advogados, ago/2026](https://tagdlaw.com.br/?p=14343), [Poder360](https://www.poder360.com.br/poder-energia/ons-aciona-pela-1a-vez-plano-emergencial-para-cortar-geracao-de-energia/), [InfoMoney](https://www.infomoney.com.br/brasil/ons-aciona-plano-emergencial-apos-excesso-de-energia-no-sistema-eletrico-entenda/).
+
+## Adendo (22/10/2026): o PAR/PEL 2025 também projeta 2026, e erra bem menos que o RT 0189
+Verificação de fontes pedida pela usuária. Documentos abertos: PEN 2025 (sumário executivo, jul/2025: só texto, sem número de corte), boletim PEN de avaliação conjuntural jan/2025–jun/2026 (sem corte), **PAR/PEL 2025** (`data_raw/ons_documentos/Revista_PARPEL_2025.pdf`, PDF de 15/12/2025, cap. 6 "Projeções futuras do curtailment"). Nenhum traz projeção **mensal** de corte para 2026; a primeira projeção mensal encontrada continua sendo a do PEN 2026 (para 2027–2030).
+
+PAR/PEL 2025, Fig. 6.5 e 6.6 (base PEN/PMO, dados de out/2024 a set/2025, média anual de 2026, SIN):
+
+| SIN, 2026 (MWmed) | PAR/PEL 2025 | RT 0189 | Realizado jan–set/2026 |
+|---|---|---|---|
+| Eólica, energético | 1.517,2 | 468 | 1.824 |
+| Eólica, confiabilidade | 166,2 | 96 | 789 |
+| Solar, energético | 1.377,5 | 377 | 1.265 |
+| Solar, confiabilidade | ~45 (lido da barra, sem rótulo) | 37 | 96 |
+| **Total** | **~3.100** | 978 | 3.974 |
+
+- No **corte energético**, o PAR/PEL 2025 projetou 2.895 MWmed contra 3.089 realizados em jan–set (−6%). A subestimação do total (~−21%) vem quase toda da **confiabilidade** (~210 contra 885).
+- O RT 0189 (dados de 2024) é a projeção mais antiga e a que mais erra; o PAR/PEL 2025 (dados até set/2025) é a referência justa para 2026, com informação comparável à do nosso retroteste.
+- Para 2027, as duas publicações do ONS divergem muito: PAR/PEL 2025 ≈ 3.357 MWmed só de energético (total ~3.480), contra 1.447 de média do PEN 2026 (energético + confiabilidade).
+- **Consequência:** a frase "o ONS subestimou 2026 por um fator de 3 a 4" vale para o RT 0189, não para a projeção mais recente do ONS. A motivação da H6 e a escolha do baseline do congelamento (PEN 2026 sozinho, ou também o PAR/PEL 2025) precisam ser revistas com a usuária.

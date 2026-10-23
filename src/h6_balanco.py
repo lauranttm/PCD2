@@ -17,7 +17,8 @@ PEN (capacidade eólica e solar, MMGD, carga global), e faixa por reamostragem d
 
 Uso:
   .venv/bin/python src/h6_balanco.py --projetar     # projeção PRELIMINAR de 2027 (não vinculante)
-  .venv/bin/python src/h6_balanco.py --retroteste   # calibra em 2025, prevê 2026 com o clima de 2025 e as capacidades de 2026 (dev)
+  .venv/bin/python src/h6_balanco.py --retroteste   # calibra em 2025, prevê 2026 com as capacidades instaladas de 2026 (só o método)
+  .venv/bin/python src/h6_balanco.py --retroteste --completo   # idem, com as premissas disponíveis no fim de 2025 (previsão completa)
 """
 from __future__ import annotations
 
@@ -32,6 +33,11 @@ ROOT = Path(__file__).resolve().parents[1]
 CLEAN = ROOT / "holdout_2026-10" / "clean"
 SAIDA = ROOT / "data_clean" / "eda"
 N_BOOT = 500
+# Previsão de carga do PLAN 2026-2030 (data_raw/ons_documentos/NT_previsao_carga_PLAN_2026-2030.pdf), usada no retroteste.
+PLAN_CRESC_2026 = 85067 / 81302
+PLAN_CRESC_2025 = 1.016
+# Capacidade eólica e solar de 2026 na base PEN/PMO do PAR/PEL 2025 (Fig. 6.2, dez/2025; lida como o nível do fim de 2026).
+PARPEL_CAP_2026 = {"EOL": 34800.0, "UFV": 23000.0}
 
 
 def serie_horaria() -> pd.DataFrame:
@@ -120,11 +126,27 @@ def mmgd_ultimo_completo(gd: pd.Series, limiar: float = 0.75) -> pd.Period:
     return ok[ok].index.max()
 
 
-def retroteste() -> int:
-    """Calibra em 2025 e prevê 2026 com o CLIMA dos anos-base disponíveis (2025 e, de abr a dez, 2024) e só os
-    insumos estruturais de 2026 (capacidades instaladas, MMGD instalada, crescimento anual da carga)."""
+def retroteste(modo: str = "metodo") -> int:
+    """Calibra em 2025 e prevê jan–set/2026 com o CLIMA dos anos-base disponíveis (2025 e, de abr a dez, 2024).
+    Carga: crescimento projetado pelo PLAN 2026-2030 (dez/2025) nos dois modos. Capacidades:
+      modo "metodo"   → as instaladas de fato em 2026 (isola o erro do método, como a comparação com o PEN em 2027);
+      modo "completo" → as premissas disponíveis no fim de 2025: eólica e solar crescem linearmente do nosso nível de
+                        dez/2025 até o nível do PAR/PEL 2025 para 2026; MMGD extrapolada do último mês completo até
+                        dez/2025 pelo crescimento dos 12 meses anteriores (mede a previsão completa, premissas incluídas)."""
     x = serie_horaria()
     cap = capacidades()
+    if modo == "completo":
+        dez25 = pd.Period("2025-12", "M")
+        gd = pd.read_parquet(CLEAN / "gd_aneel_mensal.parquet").groupby("mes").gd_ufv_cap_mw.sum()
+        gd.index = pd.PeriodIndex(pd.to_datetime(gd.index), freq="M")
+        ult = mmgd_ultimo_completo(gd[gd.index <= dez25])
+        g12 = (gd[ult] / gd[ult - 12]) ** (1 / 12)
+        cap = cap.copy()
+        for m in range(1, 13):
+            pm = pd.Period(f"2026-{m:02d}", "M")
+            for f in ("EOL", "UFV"):
+                cap.loc[pm, f] = cap.loc[dez25, f] + (PARPEL_CAP_2026[f] - cap.loc[dez25, f]) * m / 12
+            cap.loc[pm, "MMGD"] = gd[ult] * g12 ** (pm - ult).n
     cal = x[x.index.year == 2025]
     phis = phis_trimestrais(cal)
     alvo = x[(x.index >= "2026-01-01") & (x.index < "2026-10-01")]
@@ -139,8 +161,10 @@ def retroteste() -> int:
             if len(b) < 24 * 20:
                 continue
             mb = pd.Period(f"{ano}-{mes:02d}", "M")
-            f_carga = alvo.carga_global_mwmed.mean() / x[(x.index.year == ano) & (x.index.month <= 9)].carga_global_mwmed.mean() \
-                if ano == 2025 else (1.03 ** 2)  # 2024: crescimento de ~3% a.a. (o de 2025→2026), dois anos
+            # Crescimento da carga PROJETADO, como se saberia no fim de 2025 (PLAN 2026-2030, ONS/EPE/CCEE, 04/12/2025):
+            # 2026 = 85.067 MWmed, +4,6% sobre os 81.302 estimados para 2025; 2025 = +1,6% sobre 2024. Antes de 22/10/2026
+            # o retroteste usava o crescimento REALIZADO de 2026 (+3,4% em jan–set), um pequeno vazamento.
+            f_carga = PLAN_CRESC_2026 if ano == 2025 else PLAN_CRESC_2025 * PLAN_CRESC_2026
             bases.append(b)
             fats.append({"eol": cap.loc[m26, "EOL"] / cap.loc[mb, "EOL"], "ufv": cap.loc[m26, "UFV"] / cap.loc[mb, "UFV"],
                          "carga": f_carga, "mmgd": cap.loc[m26, "MMGD"] / cap.loc[mb, "MMGD"]})
@@ -149,7 +173,7 @@ def retroteste() -> int:
                        "realizado": a.real.mean()})
     R = pd.DataFrame(linhas)
     R["dentro_faixa"] = (R.realizado >= R.p05) & (R.realizado <= R.p95)
-    R.to_csv(SAIDA / "h6_retroteste_2026.csv", index=False)
+    R.to_csv(SAIDA / ("h6_retroteste_2026.csv" if modo == "metodo" else "h6_retroteste_2026_completo.csv"), index=False)
     pd.set_option("display.width", 200)
     print(f"φ trimestrais calibrados em 2025: {[round(v, 3) for v in phis]}")
     print(R.round(1).to_string(index=False))
@@ -209,7 +233,7 @@ def projecao(ano_alvo: int = 2027, ultimo_mes: str = "2026-09") -> pd.DataFrame:
 
 if __name__ == "__main__":
     if "--retroteste" in sys.argv:
-        sys.exit(retroteste())
+        sys.exit(retroteste("completo" if "--completo" in sys.argv else "metodo"))
     if "--projetar" in sys.argv:
         R = projecao()
         R.to_csv(SAIDA / "h6_projecao_2027_preliminar.csv", index=False)
